@@ -62,7 +62,7 @@ export function buildAcropolis(town: Town): boolean {
     const C = new Local(g, camp.frame);
     C.claim(0, 0, 0, 0, CLAIM.built);
     C.claim(-1, -1, 1, 1, CLAIM.keep);
-    C.stack('tower', 0, 0, 7, C.color('tower', [[0, g.h(camp.frame.ox, camp.frame.oz), 0]], 'campanile'));
+    C.stack('tower', 0, 0, 22, C.color('tower', [[0, g.h(camp.frame.ox, camp.frame.oz), 0]], 'campanile'));
     if (g.h(camp.frame.x(0, 1), camp.frame.z(0, 1)) > 0) {
       pave(g, camp.frame.x(0, 2), camp.frame.z(0, 2));
       d.ways.push([camp.frame.x(0, 2), camp.frame.z(0, 2)]);
@@ -116,8 +116,8 @@ export function buildChapel(town: Town): boolean {
   C.claim(-1, -4, 4, 2, CLAIM.open);
   for (let u = -1; u <= 3; u++) pave(g, f.x(u, 1), f.z(u, 1));
   pave(g, f.x(1, 2), f.z(1, 2));
-  C.house(0, 0, 2, 0, 2, 'chapel');
-  C.stack('tower', 3, 0, 5, C.color('tower', [[3, h, 0]], 'steeple'));
+  C.house(0, 0, 2, 0, 5, 'chapel');
+  C.stack('tower', 3, 0, 11, C.color('tower', [[3, h, 0]], 'steeple'));
   // A flying buttress off the chapel's north wall, at the upper storey.
   C.put('arch', 1, h + 1, -1, 0);
   // The churchyard behind it: a garden walled round on the chapel's far side (R-G02: headstones and a yew).
@@ -151,8 +151,8 @@ export function buildLighthouse(town: Town): boolean {
   const d = startDistrict(town, 'lighthouse', f.ox, f.oz);
   L.claim(0, 0, 1, 1, CLAIM.built);
   pave(g, f.x(0, 2), f.z(0, 2));
-  L.stack('lighthouse', 0, 0, 6, 0);
-  L.house(0, 1, 1, 1, 1, 'keeper');
+  L.stack('lighthouse', 0, 0, 10, 0);
+  L.house(0, 1, 1, 1, 3, 'keeper');
   L.way(d, 0, 2);
   return true;
 }
@@ -174,7 +174,7 @@ export function buildWatchtower(town: Town): boolean {
   const d = startDistrict(town, 'watchtower', found.frame.ox, found.frame.oz);
   W.claim(0, 0, 0, 0, CLAIM.built);
   W.claim(-1, -1, 1, 1, CLAIM.keep);
-  W.stack('tower', 0, 0, 4, W.color('tower', [[0, found.data, 0]], 'watch'));
+  W.stack('tower', 0, 0, 9, W.color('tower', [[0, found.data, 0]], 'watch'));
   d.anyWay = true;
   for (const [u, v] of [[0, 1], [1, 0], [-1, 0], [0, -1]] as const) if (g.h(found.frame.x(u, v), found.frame.z(u, v)) > 0) W.way(d, u, v);
   return true;

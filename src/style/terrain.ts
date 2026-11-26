@@ -8,34 +8,34 @@ export const TERRAIN = defineStyle(
   'terrain',
   {
     /** Corner radius of terrace outlines. 0.5 turns a one-cell step into an S-curve. */
-    radius: 0.5,
+    radius: 0.2,
     /** Each corner's radius is smaller than `radius` by up to this much (seeded). */
-    radiusVary: 0.1,
+    radiusVary: 0.04,
     /** Radius where something stands on the corner cell, so nothing overhangs a rounded edge. */
-    radiusBuilt: 0.1,
-    /** How far outline points wander from the grid (seeded, smooth). */
-    wobble: 0.045,
-    /** How far each terrace above the first leans toward PALETTE.grassHigh (0 keeps one green everywhere). */
-    levelTint: 0.34,
-    /** Height of the grass lip that caps an earth bank or a cliff. */
-    turf: 0.12,
-    /** How far a ledge juts out partway up a rock face of two levels or more (0 for none). */
-    ledge: 0.17,
-    /** How far the grass lip overhangs. */
-    turfOut: 0.025,
-    /** How far the foot of a bank stands out from its top: beach, earth, rock. */
-    beachRun: 0.3,
-    earthRun: 0.06,
+    radiusBuilt: 0.06,
+    /** Crisp engineered concrete megastructure terraces. */
+    wobble: 0.012,
+    /** How far each terrace above the first leans toward PALETTE.grassHigh. */
+    levelTint: 0.32,
+    /** Height of the lip that caps an urban embankment. */
+    turf: 0.1,
+    /** How far a ledge juts out partway up a concrete cliff face. */
+    ledge: 0.14,
+    /** How far the lip overhangs. */
+    turfOut: 0.02,
+    /** How far the foot of a bank stands out from its top: waterfront, concrete, rock. */
+    beachRun: 0.22,
+    earthRun: 0.04,
     rockRun: 0.0,
     /** The same at the waterline, where every shore gets a foot. */
-    shoreRun: 0.1,
-    /** A grass bank one level above the water (a river bank) slopes in this far. */
-    bankRun: 0.34,
-    /** Bare rock on a terrace top (summits, ridges, gorge rims): paler and cooler than a cliff face, so tops read as tops. */
-    rockTop: '#d9d0c0',
-    /** Rock turns this mossy green near grass, and grass this dry olive near rock: the soft border between them. */
-    rockMoss: '#c3c99e',
-    grassDry: '#c6d29a',
+    shoreRun: 0.08,
+    /** A river bank slopes in this far. */
+    bankRun: 0.2,
+    /** Bare dark basalt/concrete on a terrace top. */
+    rockTop: '#2b344b',
+    /** Dark cyber-teal bio-moss near urban concrete. */
+    rockMoss: '#163540',
+    grassDry: '#1d2d3d',
     /** How far the rock border wanders off the grid, and how many tufts of grass hold on in the rock (0 for none). */
     rockWander: 0.6,
     rockTufts: 0.22,

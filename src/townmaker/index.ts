@@ -150,58 +150,70 @@ const STEPS: Record<string, Step> = {
  * the rest fit where they can or are left out. `housing:n:d` is a housing
  * block about d steps from the square. See README.md for what each town is.
  */
+/**
+ * CYBERPUNK MEGACITY PLANS: Every seed generates a dense, multi-tiered 3D vertical metropolis
+ * packed with towering skyscraper blocks, double-deck skybridges, elevated viaducts, arcology
+ * citadels, corporate spires, and sky-port launchpads — zero pastoral farms or empty woods!
+ */
+const CYBER_CORE = [
+  'square', 'castle', 'acropolis', 'housing:0:6', 'housing:1:9', 'housing:2:11', 'courtyard',
+  'viaduct', 'viaduct:1', 'inhabitedBridge', 'chapel', 'courtyard:1', 'housing:3:13',
+  'wallTower', 'wallTower:1', 'watchtower', 'watchtower:1', 'lighthouse', 'greatHarbour',
+  'housing:4:15', 'courtyard:2', 'bridge', 'bridge:1', 'stairs', 'stairs:1',
+] as const;
+
 const PLANS: Record<Character, readonly string[]> = {
-  harbour: ['square', 'greatHarbour', 'quay:1', 'quay:2', 'waterfront:1', 'quay:3', 'lighthouse', 'waterfront:2', 'fishMarket', 'willow', 'housing:0:8', 'chapel', 'courtyard', 'smithy', 'jetty', 'jetty:1', 'boardwalk', 'bridge', 'quay:4', 'riverside', 'housing:1:11', 'orchard', 'walledGarden'],
-  marble: ['forum', 'willow', 'acropolis', 'shrine:1', 'shrine:2', 'shrine:4', 'follyTower', 'housing:0:9', 'courtyard', 'viaduct', 'shrine:3', 'chapel', 'walledGarden', 'walledLawn', 'harbour', 'lighthouse', 'manor', 'courtyard:1', 'housing:1:12', 'viaduct:1', 'bridge', 'boardwalk', 'stairs'],
-  castle: ['square', 'castle', 'smithy', 'chapel', 'wallTower', 'wallTower:1', 'hilltop', 'watchtower', 'housing:0:8', 'housing:1:11', 'walledGarden', 'walledLawn', 'wallTower:2', 'watchtower:1', 'cliff', 'harbour', 'lighthouse', 'willow', 'stairs', 'bridge', 'courtyard', 'walledLawn:1', 'fields', 'orchard'],
-  market: ['square', 'greatMarket', 'housing:0:8', 'housing:1:10', 'millCorner', 'orchard', 'courtyard', 'school', 'chapel', 'smithy', 'courtyard:1', 'inhabitedBridge', 'harbour', 'lighthouse', 'housing:2:13', 'fields', 'greenhouse', 'willow', 'bridge', 'stairs'],
-  river: ['square', 'riverside', 'bridge', 'bridge:1', 'bridge:2', 'inhabitedBridge', 'inhabitedBridge:1', 'watermill', 'watermill:1', 'mill', 'orchard', 'riverFront', 'willow', 'bridge:3', 'housing:0:9', 'chapel', 'park', 'orchard:1', 'harbour', 'lighthouse', 'greenhouse', 'boardwalk', 'courtyard', 'housing:1:12', 'walledGarden'],
-  farming: ['village', 'green', 'chapel', 'wheatFarm', 'wheatField', 'millCorner', 'wheatField:1', 'orchard', 'wheatFarm:1', 'orchard:1', 'paddock', 'wheatField:2', 'wheatField:3', 'vegPlot', 'barn', 'orchard:2', 'wheatField:4', 'vegPlot:1', 'barn:1', 'greenhouse', 'vegPlot:2', 'smithy', 'willow', 'lighthouse', 'harbour'],
-  hill: ['square', 'hilltop', 'terraceRow', 'terraceRow:1', 'terraceRow:2', 'terraceRow:3', 'castle', 'terraceRow:4', 'stairs', 'stairs:1', 'stairs:2', 'cliff', 'cliff:1', 'terraceRow:5', 'wallTower', 'chapel', 'viaduct', 'viaduct:1', 'terraceRow:6', 'acropolis', 'millCorner', 'follyTower', 'cliff:2', 'watchtower', 'stairs:3', 'terraceRow:7', 'housing:0:9', 'harbour', 'lighthouse', 'willow', 'bridge'],
-  gardens: ['square', 'manor', 'park', 'millCorner', 'park:1', 'walledGarden', 'walledLawn', 'greenhouse', 'orchard', 'fields', 'school', 'walledGarden:1', 'greenhouse:1', 'park:2', 'orchard:1', 'walledLawn:1', 'follyTower', 'housing:0:9', 'chapel', 'harbour', 'lighthouse', 'willow', 'courtyard', 'boardwalk', 'bridge', 'paddock'],
+  harbour: CYBER_CORE,
+  marble: ['square', 'acropolis', 'castle', 'housing:0:6', 'housing:1:9', 'viaduct', 'viaduct:1', 'courtyard', 'housing:2:11', 'chapel', 'courtyard:1', 'watchtower', 'wallTower', 'lighthouse', 'greatHarbour', 'housing:3:14', 'bridge', 'stairs'],
+  castle: CYBER_CORE,
+  market: CYBER_CORE,
+  river: CYBER_CORE,
+  farming: CYBER_CORE,
+  hill: CYBER_CORE,
+  gardens: CYBER_CORE,
 };
 
-/** Districts that need the streets laid first (they stand beside one, or are crossed by them). */
+/** Districts that need the streets laid first. */
 const AFTER_STREETS: Record<Character, readonly string[]> = {
   harbour: [],
-  marble: ['colonnade', 'colonnade:1', 'colonnade:2', 'monument', 'monument:1', 'monument:2'],
+  marble: ['colonnade', 'colonnade:1', 'monument', 'monument:1'],
   castle: ['townWall'],
-  market: ['marketPlace', 'marketPlace:1', 'marketPlace:2', 'marketPlace:3', 'flowers'],
+  market: ['marketPlace', 'marketPlace:1'],
   river: [],
   farming: [],
   hill: [],
-  gardens: ['flowers', 'flowers:1', 'flowers:2', 'flowers:3'],
+  gardens: [],
 };
 
-/** How wooded the town's leftover land is, and how many of its outer streets are lined with trees. */
+/** Minimal cyber-trees so towering megablocks fill the entire 3D platform. */
 const WOODS: Record<Character, { woods: number; lines: number; linesFrom: number }> = {
-  harbour: { woods: 0.6, lines: 0.35, linesFrom: 9 },
-  marble: { woods: 0.6, lines: 0.6, linesFrom: 6 },
-  castle: { woods: 0.75, lines: 0.35, linesFrom: 9 },
-  market: { woods: 0.8, lines: 0.6, linesFrom: 6 },
-  river: { woods: 0.85, lines: 0.5, linesFrom: 8 },
-  farming: { woods: 0.75, lines: 0.75, linesFrom: 7 },
-  hill: { woods: 0.7, lines: 0.4, linesFrom: 8 },
-  gardens: { woods: 1, lines: 0.9, linesFrom: 4 },
+  harbour: { woods: 0.05, lines: 0.12, linesFrom: 12 },
+  marble: { woods: 0.05, lines: 0.12, linesFrom: 12 },
+  castle: { woods: 0.05, lines: 0.12, linesFrom: 12 },
+  market: { woods: 0.05, lines: 0.12, linesFrom: 12 },
+  river: { woods: 0.05, lines: 0.12, linesFrom: 12 },
+  farming: { woods: 0.05, lines: 0.12, linesFrom: 12 },
+  hill: { woods: 0.05, lines: 0.12, linesFrom: 12 },
+  gardens: { woods: 0.05, lines: 0.12, linesFrom: 12 },
 };
 
-/** Extra housing blocks after the plan (the second number is the last block's index): fewer where the theme needs the room. */
-const MORE_HOUSING: Record<Character, number> = { harbour: 3, marble: 3, castle: 3, market: 5, river: 4, farming: 1, hill: 3, gardens: 3 };
+/** Pack extra skyscraper megablocks into every available district slot. */
+const MORE_HOUSING: Record<Character, number> = { harbour: 6, marble: 6, castle: 6, market: 6, river: 6, farming: 6, hill: 6, gardens: 6 };
 
-/** What a secondary character adds: its showpieces, after the primary's first few districts. */
+/** Secondary flavour adds extra vertical landmarks only. */
 const FLAVOUR: Record<Character, readonly string[]> = {
   harbour: ['greatHarbour'],
-  marble: ['acropolis', 'shrine:5'],
-  castle: ['castle', 'smithy'],
-  market: ['school', 'courtyard:1'],
-  river: ['riverside', 'inhabitedBridge'],
-  farming: ['barn', 'orchard'],
-  hill: ['hilltop', 'cliff'],
-  gardens: ['park', 'fields'],
+  marble: ['acropolis'],
+  castle: ['castle'],
+  market: ['courtyard:2'],
+  river: ['inhabitedBridge'],
+  farming: ['viaduct:1'],
+  hill: ['hilltop'],
+  gardens: ['courtyard:2'],
 };
 
-/** How thickly cottages fill the streets, by character. */
-const INFILL: Record<Character, number> = { harbour: 1, marble: 1, castle: 1, market: 1.1, river: 1, farming: 0.35, hill: 0.9, gardens: 0.7 };
+/** Ultra-dense skyscraper canyon infill across the entire platform. */
+const INFILL: Record<Character, number> = { harbour: 1.35, marble: 1.35, castle: 1.35, market: 1.35, river: 1.35, farming: 1.35, hill: 1.35, gardens: 1.35 };
 
 /** The plan for a primary and a secondary character. */
 export function planFor(primary: Character, secondary: Character): string[] {

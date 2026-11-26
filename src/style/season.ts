@@ -94,34 +94,34 @@ export const WEATHER = defineStyle(
  * or mix targets, as the comments say.
  */
 export const SEASON_LOOK = defineStyle('season-look', {
-  /** Spring: grass and leaves a fresher, lighter green (mixed toward this, by this much). */
-  springGreen: '#c4e88e',
-  springMix: 0.35,
-  /** Autumn grass: yellowed toward this, by this much, in wandering patches. */
-  autumnGrass: '#d9c579',
-  autumnGrassMix: 0.8,
-  /** Autumn crowns: the four colours a tree may turn (each tree picks one, and turns at its own time). */
-  leafYellow: '#f1c94f',
-  leafOrange: '#ec9a43',
-  leafRusset: '#cf6a3f',
-  leafBrown: '#b88a55',
-  /** Winter grass where no snow lies: frosted toward this. */
-  frost: '#dfe4d6',
-  frostMix: 0.6,
-  /** Settled snow: the paper, a touch cooler in shade. */
-  snow: '#fbf9f4',
-  snowShade: '#c9d2ec',
+  /** Spring: synthetic bioluminescent cyan-green tint. */
+  springGreen: '#00cfa8',
+  springMix: 0.25,
+  /** Autumn grass: muted cyber-violet urban tint. */
+  autumnGrass: '#282545',
+  autumnGrassMix: 0.45,
+  /** Autumn crowns: neon amber, magenta, violet, electric cyan. */
+  leafYellow: '#ffb800',
+  leafOrange: '#ff5e7e',
+  leafRusset: '#ff2a85',
+  leafBrown: '#9d4edd',
+  /** Winter grass: cool steel-blue frost. */
+  frost: '#24344d',
+  frostMix: 0.5,
+  /** Settled snow: cool pale ice-chrome. */
+  snow: '#c9dcff',
+  snowShade: '#697fa8',
   /** The edge of snow cover is inked this strongly (0 to 1). */
-  snowEdge: 0.34,
-  /** Wet ground and roofs: how much darker (multiplier at full wet). */
-  wet: '#c7c8cf',
-  /** The paper by season (mixed in by the season's weight): sky paper. */
-  paperWinter: '#eef0f2',
-  paperAutumn: '#f3eadb',
-  /** The paper under heavy cloud or rain. */
-  paperGrey: '#e2e2de',
+  snowEdge: 0.28,
+  /** Wet ground and roofs: deep wet cyberpunk asphalt sheen. */
+  wet: '#8290b0',
+  /** Dark cyber sky paper across all seasons. */
+  paperWinter: '#0d152b',
+  paperAutumn: '#130e24',
+  /** Dark stormy neon-rain sky paper. */
+  paperGrey: '#0c1324',
   /** Ice on still and sheltered water. */
-  ice: '#e3eef5',
-  /** A willow's bare whips in winter. */
-  twig: '#c9a35c',
+  ice: '#1b3d59',
+  /** Bare metallic branches in winter. */
+  twig: '#3a4663',
 });

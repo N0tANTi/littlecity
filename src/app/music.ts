@@ -17,10 +17,10 @@
 
 import { MUSIC_VOLUME_DEFAULT, MUSIC_VOLUME_EVENT, MUSIC_VOLUME_KEY, SOUND_EVENT, readVolume, soundOn } from '@/life/sound/volume';
 
-/** The pieces' files in public/music, the first the one the game began with. */
-const PIECES = ['little-city-piano', 'little-city-piano-2', 'little-city-piano-3'];
-/** The pause between one piece and the next, seconds. */
-const GAP = 24;
+/** The Cyberpunk theme piano track in public/music. */
+const PIECES = ['cyberpunk-theme'];
+/** Short pause before looping seamlessly. */
+const GAP = 4;
 /** The fade in when it first starts, and when it comes back after being off: seconds to most of the way. */
 const FADE = 1.6;
 

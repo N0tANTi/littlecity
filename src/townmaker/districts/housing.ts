@@ -74,37 +74,44 @@ export function buildHousing(town: Town, n: number, near: number): boolean {
   // Picket fences along some of the front gardens.
   for (let u = 0; u < L; u++) if (g.chance(0.35, 'picket', n, u) && !passage(u)) T.edge(u, h, 1, 0, 'fence');
 
-  // Row A.
+  // Row A: Bold Cyberpunk High-Rise Megablocks (5-10 storeys!) with twin stacked skybridges.
   for (let u = 0; u < L; u++) {
     if (passage(u)) continue;
     if (u === 0) {
-      // The annex with the roof terrace, then the house it belongs to.
-      const c = T.house(0, vA, 1, vA, 1, `annex${n}`);
-      T.put('house', 1, h + 1, vA, c);
-      T.floor('plaza', 0, vA, h + 1);
-      T.edge(0, h + 1, vA, 0, 'fence');
-      T.edge(0, h + 1, vA, 3, 'fence');
-      T.edge(0, h + 1, vA, 2, 'fence');
+      // Stepped cyber-terrace podium + 6-storey tower beside it
+      const c = T.house(0, vA, 1, vA, 3, `annex${n}`);
+      for (let f = 3; f < 7; f++) T.put('house', 1, h + f, vA, c);
+      T.floor('plaza', 0, vA, h + 3);
+      T.edge(0, h + 3, vA, 0, 'fence');
+      T.edge(0, h + 3, vA, 3, 'fence');
+      T.edge(0, h + 3, vA, 2, 'fence');
       u = 1;
       continue;
     }
-    let floors = 2;
-    if (townRow) floors = u === bridgeAt || u === bridgeAt + 3 ? 4 : g.chance(0.5, 'tall', n, u) ? 3 : 4;
-    else if (g.chance(0.2, 'tall', n, u)) floors = 3;
+    let floors = 8;
+    if (townRow) floors = u === bridgeAt || u === bridgeAt + 3 ? 14 : g.chance(0.5, 'tall', n, u) ? 9 : 12;
+    else if (g.chance(0.5, 'tall', n, u)) floors = g.chance(0.45, 'mega', n, u) ? 13 : 9;
+    else floors = 7;
     T.house(u, vA, u, vA, floors, `rowA${n}-${u}`);
   }
   if (bridgeAt >= 0) {
-    // Auto blocks between the two tall houses: a valid span, so they are an arch; houses at both ends, a sky bridge.
-    T.put('auto', bridgeAt + 1, h + 2, vA, 'auto');
-    T.put('auto', bridgeAt + 2, h + 2, vA, 'auto');
+    // QUAD-DECK 3D CYBERPUNK SKYBRIDGES spanning at levels +3, +6, +9, +12 between the 14-storey megatowers!
+    for (const lvl of [3, 6, 9, 12]) {
+      T.put('auto', bridgeAt + 1, h + lvl, vA, 'auto');
+      T.put('auto', bridgeAt + 2, h + lvl, vA, 'auto');
+    }
   }
 
-  // Row B, one house jettied out over its front strip.
+  // Row B: 5-9 storey cyber-apartments with cantilevered neon sky-pods.
   const jetty = g.int(1, L - 2, 'jetty', n);
   for (let u = 0; u < L; u++) {
-    const floors = g.chance(0.25, 'tallB', n, u) ? 3 : 2;
+    const floors = g.chance(0.4, 'tallB', n, u) ? 9 : g.chance(0.5, 'midB', n, u) ? 7 : 5;
     const c = T.house(u, vB, u, vB, floors, `rowB${n}-${u}`);
-    if (u === jetty) T.put('house', u, h + 1, vB + 1, c);
+    if (u === jetty) {
+      T.put('house', u, h + 3, vB + 1, c);
+      T.put('house', u, h + 4, vB + 1, c);
+      T.put('house', u, h + 5, vB + 1, c);
+    }
   }
 
   // Close the alley at both ends with low walls.
@@ -150,7 +157,7 @@ export function buildCourtyard(town: Town, n: number, near: number): boolean {
   for (let v = 1; v <= 3; v++) ring.push([3, v]);
   for (let u = 2; u >= 0; u--) ring.push([u, 3]);
   for (let v = 2; v >= 1; v--) ring.push([0, v]);
-  for (const [i, [u, v]] of ring.entries()) T.house(u, v, u, v, 2 + (g.chance(0.35, 'court', n, i) ? 1 : 0), `court${n}-${i}`);
+  for (const [i, [u, v]] of ring.entries()) T.house(u, v, u, v, 4 + (g.chance(0.45, 'court', n, i) ? (g.chance(0.5, 'court2', n, i) ? 3 : 2) : 0), `court${n}-${i}`);
   T.way(d, 0, 4);
   T.way(d, 4, 0);
   return true;

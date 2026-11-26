@@ -13,41 +13,41 @@ export const LOOK = defineStyle(
      * and the lines inside a shape (seams, creases) are `inkWidthInner`; at the far overview every
      * line is `inkWidthFar`.
      */
-    inkWidth: 1.5,
-    inkWidthInner: 0.85,
-    inkWidthFar: 0.95,
+    inkWidth: 1.35,
+    inkWidthInner: 0.78,
+    inkWidthFar: 0.85,
     /** Screen pixels per world unit at which the line reaches each width. */
     inkNearPx: 110,
     inkFarPx: 18,
     /** How strongly each kind of edge is inked (0–1). Silhouettes are depth jumps. */
-    inkSilhouette: 1,
-    inkSeam: 0.95,
-    inkCrease: 0.8,
+    inkSilhouette: 0.95,
+    inkSeam: 0.82,
+    inkCrease: 0.65,
     /** Seams and creases fade to this share of their strength at the far overview. */
-    inkDetailFar: 0.6,
+    inkDetailFar: 0.5,
     /** Depth jump (world units, after removing the surface's own slope) that counts as an edge. */
     inkDepth: 0.07,
-    /** Static pen wobble: line position, weight variation and ink density variation. */
-    wobble: 1,
+    /** Crisp architectural cyber precision (minimal wobble). */
+    wobble: 0.08,
     /** Re-roll the wobble twice a second (line boil). 0 or 1. Off by default. */
     boil: 0,
-    /** Pencil hatching in shade: strength, and stroke spacing in CSS pixels. */
-    hatch: 0.55,
-    hatchSpacing: 5.5,
-    /** Pencil pattern marks (ticks, courses, shingles): overall strength. */
-    pencil: 1,
-    /** Paper grain strength. */
-    paper: 1,
-    /** Grounding: the contact tone, cover shade and short cast shadow that sit pieces on the ground. 0 is off. */
-    ground: 0.85,
-    /** How much of its blue the sea keeps under a warm dusk tint (0 lets it go grey, 1 keeps its hue). */
-    seaKeep: 1.1,
-    /** Soft shadow of the floating slab on the paper. */
-    slabShadow: 0.16,
-    /** Warm halo around lit windows and lamps at night. */
-    halo: 0.5,
-    /** Wind sway of baked geometry (trees, awnings), world units at full strength. */
-    sway: 0.11,
+    /** Subtle tech shading instead of sketchy pencil hatching. */
+    hatch: 0.14,
+    hatchSpacing: 6.5,
+    /** Pattern marks strength. */
+    pencil: 0.55,
+    /** Minimal film grain instead of warm paper tooth. */
+    paper: 0.08,
+    /** Grounding: deep urban canyon contact occlusion. */
+    ground: 0.95,
+    /** Sea hue retention. */
+    seaKeep: 1.15,
+    /** Soft shadow of the floating megacity slab. */
+    slabShadow: 0.35,
+    /** Lush electric neon bloom halo around glowing windows, billboards & strips. */
+    halo: 0.96,
+    /** Wind sway of baked geometry. */
+    sway: 0.07,
   },
   {
     inkWidth: [0.6, 3, 0.05],
@@ -92,52 +92,51 @@ export const LOOK = defineStyle(
 export const GRADE = defineStyle(
   'grade',
   {
-    dayTint: '#ffffff',
-    dayShade: '#ffffff',
-    dayLift: '#000000',
-    dayInk: '#3a2f2a',
-    dayChroma: 1,
-    dayContrast: 1,
-    daySat: 1,
-    daySea: 1,
-    daySlope: 1.25,
-    dayCast: 0.55,
-    duskTint: '#ffe6cc',
-    duskShade: '#dcc6e2',
-    duskLift: '#0c0409',
-    duskInk: '#4a2c33',
-    duskChroma: 1.3,
-    duskContrast: 1.35,
-    duskSat: 1,
-    duskSea: 1,
-    duskSlope: 0.6,
-    duskCast: 0.7,
-    nightTint: '#626cab',
-    nightShade: '#4a5390',
-    nightLift: '#080a1c',
-    nightInk: '#11112c',
-    nightChroma: 1,
-    nightContrast: 2.6,
-    /** Night is a little greyer as well as darker: colours rest, lit windows sing. */
-    nightSat: 0.72,
-    nightSea: 0.74,
-    nightSlope: 1.45,
-    nightCast: 0.35,
-    dawnTint: '#f0dcea',
-    dawnShade: '#cfc4e6',
-    dawnLift: '#07050c',
-    dawnInk: '#3b2e40',
-    dawnChroma: 1.15,
-    dawnContrast: 1.25,
-    dawnSat: 0.94,
+    dayTint: '#f5fbff',
+    dayShade: '#8faad6',
+    dayLift: '#0f1c32',
+    dayInk: '#060a14',
+    dayChroma: 1.15,
+    dayContrast: 1.02,
+    daySat: 1.12,
+    daySea: 1.0,
+    daySlope: 1.35,
+    dayCast: 0.72,
+    duskTint: '#ff8e52',
+    duskShade: '#5d449e',
+    duskLift: '#21091f',
+    duskInk: '#0a0516',
+    duskChroma: 1.38,
+    duskContrast: 1.18,
+    duskSat: 1.24,
+    duskSea: 0.96,
+    duskSlope: 0.45,
+    duskCast: 0.85,
+    nightTint: '#6c88cc',
+    nightShade: '#36487c',
+    nightLift: '#030612',
+    nightInk: '#03060f',
+    nightChroma: 1.24,
+    nightContrast: 1.42,
+    nightSat: 1.12,
+    nightSea: 0.86,
+    nightSlope: 1.4,
+    nightCast: 0.45,
+    dawnTint: '#ffcae0',
+    dawnShade: '#4f7fc2',
+    dawnLift: '#141e38',
+    dawnInk: '#070a18',
+    dawnChroma: 1.24,
+    dawnContrast: 1.12,
+    dawnSat: 1.16,
     dawnSea: 0.95,
-    dawnSlope: 0.65,
-    dawnCast: 0.6,
-    /** Lit windows and lamps: the pane colour and its warmer halo. */
-    lamp: '#ffd96e',
-    lampWarm: '#ffb45e',
-    /** Stars and the lighthouse beam. */
-    star: '#fff6d8',
+    dawnSlope: 0.52,
+    dawnCast: 0.72,
+    /** Lit windows and lamps: electric cyan & hot magenta neon halo. */
+    lamp: '#00f5ff',
+    lampWarm: '#ff2a85',
+    /** Stars and the cyber searchlight beam. */
+    star: '#a8f9ff',
   },
   Object.fromEntries(
     ['day', 'dusk', 'night', 'dawn'].flatMap((part) => [

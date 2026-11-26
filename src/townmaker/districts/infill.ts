@@ -87,16 +87,19 @@ export function buildInfill(town: Town, ring: number, scale = 1): void {
       const sides = streetSides(g, x, z);
       const corner = (sides & 0b0011) === 0b0011 || (sides & 0b0110) === 0b0110 || (sides & 0b1100) === 0b1100 || (sides & 0b1001) === 0b1001;
       if (heart || corner) {
-        // On the street, two or three storeys: a shop in the heart, a corner house at a junction.
-        build(x, z, 2 + (heart && g.chance(0.3, 'tall', x, z) ? 1 : 0));
+        // Hyper-vertical downtown skyscraper canyons: 8-15 storeys in core, 6-11 storeys in inner CBD!
+        const baseF = ring === 0 ? 9 : ring === 1 ? 7 : 5;
+        const boost = g.chance(0.38, 'mega', x, z) ? 6 : g.chance(0.5, 'tall', x, z) ? 3 : 0;
+        build(x, z, baseF + boost);
         continue;
       }
-      // Set back by one, two storeys, when the cell behind is free too.
+      // Outer rings step 5-8 storeys so the whole platform is a towering 3D sci-fi megastructure!
       const bx = x + dx, bz = z + dz;
       const back = buildable(g, bx, bz) && g.h(bx, bz) === h && g.chance(0.5, 'setback', x, z) && !g.claimed(bx + dx, bz + dz, CLAIM.street);
+      const midF = ring === 2 ? (g.chance(0.45, 'mid', x, z) ? 7 : 5) : (g.chance(0.45, 'out', x, z) ? 6 : 4);
       if (back) {
-        if (build(bx, bz, 2)) g.mark(x, z, CLAIM.keep);
-      } else build(x, z, 1);
+        if (build(bx, bz, midF + 2)) g.mark(x, z, CLAIM.keep);
+      } else build(x, z, midF);
     }
   }
   d.ways.length = 0;

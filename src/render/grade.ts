@@ -105,9 +105,9 @@ export function gradeAt(time: TimeSignal): Grade {
   const dark = 1 - time.light;
   return {
     ...key,
-    // Windows come on while there is still colour in the sky and go off late at dawn.
-    glow: smooth((dark - 0.3) / 0.45),
-    stars: smooth((dark - 0.62) / 0.33),
+    // Cyberpunk neon lights stay crisp & subtle by bright day (0.28), then ignite dramatically to 1.0 at dusk/night!
+    glow: 0.28 + 0.72 * smooth((dark - 0.02) / 0.44),
+    stars: smooth((dark - 0.38) / 0.38),
   };
 }
 

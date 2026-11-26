@@ -93,16 +93,9 @@ function buildHouse(s: Structure, plan: ShapePlan, parts: PartRegistry): { mesh:
   }
   const material = (cell: CellKey): Material => {
     if (tags?.has('glass-walls')) return { color: PALETTE.glass, pattern: PATTERN.glass };
-    // R-H18: a barn is weatherboarded in plain timber, whatever colour it was placed in.
-    if (tags?.has('barn')) return { color: PALETTE.wood, pattern: PATTERN.planks };
-    if (timbered.has(cell)) return { color: mixColor(wall, PALETTE.white, 0.45), pattern: PATTERN.timber };
-    if (tags?.has('stone-ground') && solid(below(cell))) return { color: PALETTE.stoneShade, pattern: PATTERN.stone };
-    // U12 (edge half): a rustic house is half-timbered, boarded, or stands on a rough stone storey.
-    if (persona.rustic === 'timber') return { color: mixColor(wall, PALETTE.white, 0.45), pattern: PATTERN.timber };
-    if (persona.rustic === 'planks') return { color: wall, pattern: PATTERN.planks };
-    if (persona.rustic === 'stone' && solid(below(cell))) return { color: PALETTE.stoneShade, pattern: PATTERN.rock };
-    if (tags?.has('plank-walls') || (persona.plankUpper && has(below(cell)))) return { color: wall, pattern: PATTERN.planks };
-    return { color: wall, pattern: PATTERN.plaster };
+    // Cyberpunk skyscraper cladding: sleek dark titanium, gunmetal, carbon-slate panels
+    if (solid(below(cell))) return { color: mixColor(wall, PALETTE.metal, 0.32), pattern: PATTERN.metal };
+    return { color: wall, pattern: s.color % 2 === 0 ? PATTERN.metal : PATTERN.plaster };
   };
   const h: House = { s, plan, b, has, solid, persona, material, wall, features, fields: new Map() };
 
@@ -212,7 +205,18 @@ function shell(h: House): void {
   const plinthOn = (c: CellKey, d: Dir4): boolean => !wooden && exposed(c, d) && !has(below(c)) && solid(below(c)) && !cliff.has(edgeId(c, d));
   // A cell with air under it (carried by brackets, a pillar or stilts) rests on a timber beam instead.
   const beamOn = (c: CellKey, d: Dir4): boolean => exposed(c, d) && !has(below(c)) && (wooden || !solid(below(c)));
-  const beltOn = (c: CellKey, d: Dir4): boolean => persona.storeyBands && exposed(c, d) && exposed(above(c), d);
+  const beltOn = (c: CellKey, d: Dir4): boolean => exposed(c, d) && exposed(above(c), d);
+  // Cyberpunk neon accent color per skyscraper (Electric Cyan, Hot Magenta, Cyber Amber, Holo Violet, Cyber Mint)
+  const NEON_COLORS = ['#00f5ff', '#ff2a85', '#ffb800', '#b44cff', '#00e6a8'] as const;
+  const neonColor = NEON_COLORS[Math.floor(rand(s.seed, 'cyber-neon') * NEON_COLORS.length)]!;
+  const isHighRise = s.cells.length >= 4;
+  // Facade diversity: 3 distinct sci-fi cladding styles across the skyline!
+  // Style 0 (~45%): Tron/Cyber vertical glowing corner rails
+  // Style 1 (~30%): Horizontal neon floor-band ribs every 3 storeys
+  // Style 2 (~25%): Stealth obsidian glass monolith (clean dark edges, dramatic glowing crown!)
+  const facadeRoll = rand(s.seed, 'facade-style');
+  const hasCornerRails = isHighRise && facadeRoll < 0.48;
+  const hasHorizontalRibs = isHighRise && facadeRoll >= 0.48 && facadeRoll < 0.78;
   // Where the ground beside reaches the band's storey line, the band's top stands a hair (0.004) over it.
   const buried = (c: CellKey, d: Dir4): boolean => {
     const n = neighbor(c, d);
@@ -244,8 +248,29 @@ function shell(h: House): void {
             band(b, e, inset - proud, inset, 0, 0.07, caps(e, beamOn)));
         }
         if (beltOn(cell, d)) {
-          b.with({ color: persona.trim, ink: 'belt' }, () =>
-            band(b, e, inset - proud, inset, CELL_H - HOUSE.trimH, CELL_H + (buried(cell, d) ? 0.004 : 0), caps(e, beltOn)));
+          const isCrownBand = isHighRise && !has(above(above(cell)));
+          const isHorizRib = hasHorizontalRibs && keyY(cell) % 3 === 1;
+          const glowBand = isCrownBand || isHorizRib;
+          b.with(
+            glowBand
+              ? { color: neonColor, pattern: PATTERN.glow, ink: 'neon-band' }
+              : { color: PALETTE.metal, pattern: PATTERN.metal, ink: 'belt' },
+            () => band(b, e, inset - proud, inset, CELL_H - (glowBand ? 0.055 : HOUSE.trimH), CELL_H + (buried(cell, d) ? 0.004 : 0), caps(e, beltOn)),
+          );
+        }
+        // Style 0 skyscrapers get razor-sharp vertical glowing neon corner light-rails!
+        if (hasCornerRails && (e.left === 1 || e.right === 1)) {
+          const zOut = -inset + 0.024;
+          b.with({ color: neonColor, pattern: PATTERN.glow, ink: 'neon-rail' }, () => {
+            if (e.left === 1) {
+              const xl = leftX(e, inset);
+              b.box([xl - 0.018, 0, zOut - 0.022], [xl + 0.032, CELL_H, zOut + 0.014]);
+            }
+            if (e.right === 1) {
+              const xr = rightX(e, inset);
+              b.box([xr - 0.032, 0, zOut - 0.022], [xr + 0.018, CELL_H, zOut + 0.014]);
+            }
+          });
         }
         // R-H01: a chapel's walls are buttressed: one where each bay meets the next, one near each corner.
         if (chapel) {
@@ -407,64 +432,11 @@ function roofs(h: House): void {
       return 'free';
     };
 
-    if (cells.length > 0 && variant === 'flat') terrace(h, region, cells, side);
-    else if (cells.length > 0) {
-      const ridge = params.ridge ?? (region.width >= region.depth ? 'x' : 'z');
-      const against = params.against as Dir4 | undefined;
-      const stepped = variant === 'stepped-gable';
-      const mode = (c: CellKey, d: Dir4): EdgeMode => {
-        const what = side(c, d);
-        // Round a tower the roof simply runs up to it; the collar closes the joint.
-        if (what === 'tower') return 'cut';
-        if (variant === 'hip') return what === 'free' ? 'eave' : what === 'party' ? 'eave0' : 'wall';
-        if (variant === 'lean-to' && against !== undefined) {
-          if (d === opposite(against)) return what === 'free' ? 'eave' : what === 'wall' ? 'gutter' : 'eave0';
-          return what === 'free' ? (d === against ? 'cut' : 'rake') : what === 'wall' ? 'wall' : 'cut';
-        }
-        // gable: the sides along the ridge are eaves, the ends are cut.
-        const end = ridge === 'x' ? d === 1 || d === 3 : d === 0 || d === 2;
-        if (!end) return what === 'free' ? 'eave' : what === 'wall' ? 'gutter' : 'eave0';
-        return what === 'free' ? (stepped ? 'inset' : 'rake') : what === 'wall' ? 'wall' : 'cut';
-      };
-      const length = Math.max(region.width, region.depth);
-      const field = roofField({
-        cells,
-        mode,
-        base: top - HOUSE.eaveDrop,
-        pitch: variant === 'lean-to' ? HOUSE.leanRise : undefined,
-        // A wing under a taller part of the house keeps its ridge below that part's windows.
-        rise: region.againstTaller.length > 0 ? [HOUSE.rise1, Math.min(HOUSE.rise2, 0.7), Math.min(HOUSE.rise3, 0.7)] : [HOUSE.rise1, HOUSE.rise2, HOUSE.rise3],
-        lift: params.lift ?? 0,
-        sag: Math.min(HOUSE.sagMax, HOUSE.sag * length),
-        tilt: persona.lean * 0.025,
-        eave: HOUSE.eave,
-        rake: HOUSE.rake,
-        into: HOUSE.inset + 0.005,
-        trim: HOUSE.inset + STEP_GABLE - 0.005,
-      });
-      for (const c of cells) h.fields.set(c, field);
-      emitRoof(b, field, {
-        color: persona.roofColor,
-        pattern: persona.cover === 'thatch' ? PATTERN.thatch : persona.cover === 'glass' ? PATTERN.glass : PATTERN.shingles,
-        ink: `roof${region.index}`,
-        thick: HOUSE.roofThick,
-        fascia: persona.trim,
-        fasciaInk: `fascia${region.index}`,
-        cap: { color: capColor(persona), ink: `ridge${region.index}`, width: HOUSE.capWidth, proud: role === 'chapel' ? HOUSE.capProud * 1.6 : HOUSE.capProud },
-        tone: tileTone(s.seed, region, persona),
-      });
-      // Gable walls: where the roof is cut off, the wall below carries on up to it.
-      for (const c of cells) {
-        for (let d = 0 as Dir4; d < 4; d = (d + 1) as Dir4) {
-          if (roofed.has(neighbor(c, d))) continue;
-          const m = field.mode(c, d);
-          if (m !== 'rake' && m !== 'cut' && m !== 'inset') continue;
-          const inner = has(neighbor(c, d)); // towards a pierced cell: flush with the cell line
-          const e = inner ? wallEdge((k) => roofed.has(k), c, d) : wallEdge(has, c, d);
-          const stepsHere = m === 'inset';
-          gableWall(h, field, e, inner ? 0 : HOUSE.inset, top, stepsHere);
-        }
-      }
+    // CYBERPUNK MEGACITY: Every building gets a sharp modern flat/stepped skyscraper terrace
+    // crowned with glowing neon roofline trims, rooftop holo-billboards, antennas, HVAC & helipads!
+    if (cells.length > 0) {
+      terrace(h, region, cells, side);
+      cyberRoofCrown(h, region, cells);
     }
 
     // Under another structure standing on the roof: a flat top, and a collar round a tower (J12).
@@ -575,13 +547,15 @@ function terrace(h: House, region: RoofRegion, cells: readonly CellKey[], side: 
       b.box([x - ext(c, 3), top - 0.01, z - ext(c, 0)], [x + 1 + ext(c, 1), top + 0.004, z + 1 + ext(c, 2)], { only: ['top'] });
     }
   });
+  const NEON_PAL = ['#00f5ff', '#ff2a85', '#ffb800', '#b44cff', '#00e6a8'] as const;
+  const roofNeon = NEON_PAL[Math.floor(rand(h.s.seed, 'roof-neon', region.index) * NEON_PAL.length)]!;
   for (const c of cells) {
     const mat = h.material(c);
     for (let d = 0 as Dir4; d < 4; d = (d + 1) as Dir4) {
       if (copingOn(c, d)) {
         const e = wallEdge(inRoof, c, d);
         b.at(compose(faceFrame(c, d), translation(0, CELL_H, 0)), () =>
-          b.with({ color: persona.trim, ink: `coping${region.index}` }, () =>
+          b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: `coping${region.index}` }, () =>
             band(b, e, i - 0.018, i + 0.098, -0.012, 0.048, { inner: true, capLeft: !copingOn(...partner(e, 'left')), capRight: !copingOn(...partner(e, 'right')) })));
         continue;
       }
@@ -591,8 +565,178 @@ function terrace(h: House, region: RoofRegion, cells: readonly CellKey[], side: 
       b.at(compose(faceFrame(c, d), translation(0, CELL_H, 0)), () => {
         b.with({ color: mat.color, pattern: mat.pattern, ink: 'walls' }, () =>
           band(b, e, i, i + 0.08, 0, HOUSE.parapetH, { inner: true, noTop: true, capLeft: capL, capRight: capR }));
-        b.with({ color: persona.trim, ink: `coping${region.index}` }, () =>
-          band(b, e, i - 0.018, i + 0.098, HOUSE.parapetH, HOUSE.parapetH + 0.026, { inner: true, capLeft: capL, capRight: capR }));
+        // Glowing electric neon strip capping every skyscraper parapet!
+        b.with({ color: roofNeon, pattern: PATTERN.glow, ink: `neon-rim${region.index}` }, () =>
+          band(b, e, i - 0.022, i + 0.095, HOUSE.parapetH, HOUSE.parapetH + 0.045, { inner: true, capLeft: capL, capRight: capR }));
+      });
+    }
+  }
+}
+
+/**
+ * 5 Distinct Hyper-Futuristic Skyscraper Rooftop Archetypes for rich Night City / Coruscant skyline diversity:
+ *   0 = Stepped Blade-Runner Ziggurat Pyramid (Tyrell Corp monolithic silhouette)
+ *   1 = Twin-Fin Cyber-Gate Crown with floating glowing plasma orb between twin spires
+ *   2 = Curved Geodesic Glass Sky-Dome Atrium + glowing orbital ribs
+ *   3 = Neo-Tokyo Asymmetric Mega-Billboard Blade + needle broadcast mast
+ *   4 = Cantilevered Sci-Fi Penthouse + floating holographic halo ring + vertical sky-laser beam
+ */
+function cyberRoofCrown(h: House, region: RoofRegion, cells: readonly CellKey[]): void {
+  const { b, s } = h;
+  const top = (region.level + 1) * CELL_H;
+  const NEONS = ['#00f5ff', '#ff2a85', '#ffb800', '#b44cff', '#00e6a8'] as const;
+  const n1 = NEONS[Math.floor(rand(s.seed, 'cn1', region.index) * NEONS.length)]!;
+  const n2 = NEONS[(Math.floor(rand(s.seed, 'cn1', region.index) * NEONS.length) + 2) % NEONS.length]!;
+  let cx = 0, cz = 0;
+  for (const c of cells) {
+    cx += keyX(c) + 0.5;
+    cz += keyZ(c) + 0.5;
+  }
+  cx /= cells.length;
+  cz /= cells.length;
+  const storeys = region.level + 1;
+  const arch = Math.floor(rand(s.seed, 'cyber-arch', region.index) * 5);
+  const alongX = rand(s.seed, 'bb-axis', region.index) < 0.5;
+  const pw = Math.min(0.76, 0.46 + cells.length * 0.07);
+  let baseTop = top;
+
+  if (arch === 0 && storeys >= 4) {
+    // ── Archetype 0: Stepped Blade-Runner Ziggurat / Arcology Pyramid ──
+    const tiers = storeys >= 8 ? 4 : 3;
+    for (let t = 0; t < tiers; t++) {
+      const w = Math.max(0.24, pw * (1 - t * 0.2));
+      const th = 0.24;
+      const y = top + t * th;
+      b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: `zig${region.index}-${t}` }, () => {
+        b.boxAt([cx, y, cz], [w, th, w], { skip: ['bottom'] });
+      });
+      b.with({ color: t % 2 === 0 ? n1 : n2, pattern: PATTERN.glow, ink: `zig-g${region.index}-${t}` }, () => {
+        b.boxAt([cx, y + th - 0.04, cz], [w + 0.035, 0.04, w + 0.035], { skip: ['bottom', 'top'] });
+      });
+    }
+    baseTop = top + tiers * 0.24;
+    // Sleek central spire needle on ziggurat apex
+    b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: `zig-mast${region.index}` }, () => {
+      b.boxAt([cx, baseTop, cz], [0.036, 1.15, 0.036], { skip: ['bottom'] });
+    });
+    b.with({ color: n1, pattern: PATTERN.glow, ink: `zig-tip${region.index}` }, () => {
+      b.boxAt([cx, baseTop + 1.15, cz], [0.07, 0.07, 0.07]);
+    });
+  } else if (arch === 1 && storeys >= 5) {
+    // ── Archetype 1: Twin-Fin Cyber-Gate Arcology with floating plasma core between twin blades! ──
+    const finH = storeys >= 9 ? 1.35 : 0.88;
+    const sep = 0.26;
+    b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: `fins${region.index}` }, () => {
+      for (const sgn of [-1, 1]) {
+        if (alongX) b.boxAt([cx + sgn * sep, top, cz], [0.11, finH, pw * 0.85], { skip: ['bottom'] });
+        else b.boxAt([cx, top, cz + sgn * sep], [pw * 0.85, finH, 0.11], { skip: ['bottom'] });
+      }
+      // Top sky-bridge crossbar joining the twin fins
+      if (alongX) b.boxAt([cx, top + finH - 0.14, cz], [sep * 2 + 0.14, 0.14, 0.22]);
+      else b.boxAt([cx, top + finH - 0.14, cz], [0.22, 0.14, sep * 2 + 0.14]);
+    });
+    // Neon fin trim edges + floating glowing energy diamond suspended inside the gate!
+    b.with({ color: n1, pattern: PATTERN.glow, ink: `fin-glow${region.index}` }, () => {
+      for (const sgn of [-1, 1]) {
+        if (alongX) b.boxAt([cx + sgn * (sep + 0.06), top + 0.05, cz], [0.03, finH - 0.05, 0.12]);
+        else b.boxAt([cx, top + 0.05, cz + sgn * (sep + 0.06)], [0.12, finH - 0.05, 0.03]);
+      }
+    });
+    b.at(translation(cx, top + finH * 0.45, cz), () => {
+      b.with({ color: n2, pattern: PATTERN.glow, ink: `gate-orb${region.index}` }, () => {
+        b.lathe([[0, -0.18], [0.14, 0], [0, 0.18]], { segments: 6, smooth: false });
+      });
+    });
+    baseTop = top + finH;
+  } else if (arch === 2) {
+    // ── Archetype 2: Curved Geodesic Glass Sky-Dome Atrium + Glowing Neon Meridian Ribs! ──
+    const r = Math.min(0.39, 0.28 + cells.length * 0.04);
+    b.at(translation(cx, top, cz), () => {
+      b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: `dome-base${region.index}` }, () => {
+        b.lathe([[r + 0.04, 0], [r + 0.04, 0.12], [r, 0.12]], { segments: 12 });
+      });
+      const domePts: [number, number][] = [];
+      for (let i = 0; i <= 6; i++) {
+        const a = (i / 6) * (Math.PI / 2);
+        domePts.push([i === 6 ? 0 : r * Math.cos(a), 0.12 + r * 1.15 * Math.sin(a)]);
+      }
+      b.with({ color: PALETTE.glass, pattern: PATTERN.glass, ink: `sky-dome${region.index}` }, () => {
+        b.lathe(domePts, { segments: 12 });
+      });
+      // Glowing orbital collar + apex beacon
+      b.with({ color: n1, pattern: PATTERN.glow, ink: `dome-ring${region.index}` }, () => {
+        b.lathe([[r + 0.05, 0.09], [r + 0.05, 0.14], [r, 0.14]], { segments: 12 });
+        b.boxAt([0, 0.12 + r * 1.15, 0], [0.06, 0.08, 0.06]);
+      });
+    });
+    baseTop = top + 0.12 + r * 1.15;
+  } else if (arch === 3) {
+    // ── Archetype 3: Neo-Tokyo Mega-Billboard Blade Tower ──
+    const bw = Math.min(1.45, 0.62 + (cells.length > 1 ? 0.42 : 0.12));
+    const bh = storeys >= 7 ? 0.78 : 0.5;
+    const frameY = top + 0.18;
+    b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: `bb-frame${region.index}` }, () => {
+      for (const sgn of [-1, 1]) {
+        const off = sgn * bw * 0.36;
+        if (alongX) b.boxAt([cx + off, top, cz], [0.045, 0.2 + bh, 0.045], { skip: ['bottom'] });
+        else b.boxAt([cx, top, cz + off], [0.045, 0.2 + bh, 0.045], { skip: ['bottom'] });
+      }
+      if (alongX) b.boxAt([cx, frameY, cz], [bw + 0.06, bh + 0.06, 0.055]);
+      else b.boxAt([cx, frameY, cz], [0.055, bh + 0.06, bw + 0.06]);
+    });
+    b.with({ color: n2, pattern: PATTERN.glow, ink: `bb-screen${region.index}` }, () => {
+      if (alongX) b.boxAt([cx, frameY + 0.03, cz], [bw, bh, 0.074]);
+      else b.boxAt([cx, frameY + 0.03, cz], [0.074, bh, bw]);
+    });
+    b.with({ color: n1, pattern: PATTERN.glow, ink: `bb-bar${region.index}` }, () => {
+      if (alongX) b.boxAt([cx, frameY + bh * 0.65, cz], [bw * 0.8, 0.075, 0.088]);
+      else b.boxAt([cx, frameY + bh * 0.65, cz], [0.088, 0.075, bw * 0.8]);
+    });
+    baseTop = frameY + bh;
+  } else {
+    // ── Archetype 4: Cantilevered Sci-Fi Penthouse + Floating Orbital Halo Ring + Helipad / Sky-Beam! ──
+    const ph = storeys >= 8 ? 0.62 : 0.36;
+    b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: `pent${region.index}` }, () => {
+      b.boxAt([cx, top, cz], [pw * 0.86, ph, pw * 0.86], { skip: ['bottom'] });
+      if (storeys >= 7) b.boxAt([cx, top + ph, cz], [pw * 0.54, 0.34, pw * 0.54], { skip: ['bottom'] });
+    });
+    b.with({ color: n1, pattern: PATTERN.glow, ink: `pent-g${region.index}` }, () => {
+      b.boxAt([cx, top + ph - 0.055, cz], [pw * 0.92, 0.055, pw * 0.92], { skip: ['bottom', 'top'] });
+    });
+    baseTop = top + ph + (storeys >= 7 ? 0.34 : 0);
+    if (storeys >= 7) {
+      const haloY = baseTop + 0.34;
+      const haloR = pw * 0.66;
+      b.at(translation(cx, 0, cz), () => {
+        b.with({ color: n2, pattern: PATTERN.glow, ink: `halo-ring${region.index}` }, () => {
+          b.lathe([[haloR - 0.04, haloY - 0.03], [haloR, haloY - 0.03], [haloR, haloY + 0.03], [haloR - 0.04, haloY + 0.03]], { segments: 14 });
+        });
+      });
+    } else if (cells.length >= 2) {
+      const padY = top + 0.018;
+      b.with({ color: n1, pattern: PATTERN.glow, ink: `heli-h${region.index}` }, () => {
+        b.boxAt([cx - 0.14, padY, cz], [0.055, 0.015, 0.32]);
+        b.boxAt([cx + 0.14, padY, cz], [0.055, 0.015, 0.32]);
+        b.boxAt([cx, padY, cz], [0.28, 0.015, 0.055]);
+      });
+    }
+  }
+
+  // Tallest super-towers (>= 11 storeys) project a sleek needle mast & vertical laser sky-beam!
+  if (storeys >= 9 && arch !== 0) {
+    const mastH = storeys >= 12 ? 2.4 : 1.55;
+    const mx = cx + (cells.length > 1 ? 0.2 : 0.12);
+    const mz = cz - (cells.length > 1 ? 0.18 : 0.1);
+    b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: `mast${region.index}` }, () => {
+      b.boxAt([mx, baseTop, mz], [0.04, mastH * 0.55, 0.04], { skip: ['bottom'] });
+      b.boxAt([mx, baseTop + mastH * 0.55, mz], [0.02, mastH * 0.45, 0.02], { skip: ['bottom'] });
+    });
+    b.with({ color: '#ff2a55', pattern: PATTERN.glow, ink: `beacon${region.index}` }, () => {
+      b.boxAt([mx, baseTop + mastH, mz], [0.072, 0.072, 0.072]);
+    });
+    if (storeys >= 12 && arch === 4) {
+      b.with({ color: n1, pattern: PATTERN.glow, ink: `skybeam${region.index}` }, () => {
+        b.boxAt([cx, baseTop + 0.02, cz], [0.048, 3.0, 0.048]);
       });
     }
   }

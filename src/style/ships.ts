@@ -13,18 +13,18 @@ export const SHIPS = defineStyle(
     berthWater: 2,
 
     // ── how many: boats come wherever they fit, up to these caps so the water never looks crowded ──
-    /** Rowboats moored in the whole town (desktop, phone). */
-    rowboatsMax: 24,
-    rowboatsPhone: 12,
-    /** Big ships in the town at once at most, one to a berth (desktop, phone): a performance cap, not a rule. */
+    /** Cyber hover-skiffs moored / hovering around docks. */
+    rowboatsMax: 18,
+    rowboatsPhone: 10,
+    /** Majestic flying cyber-cruisers & aerial freighters in airspace at once. */
     shipsMax: 8,
-    shipsPhone: 4,
-    /** Sailboats looping the island: always this many, one more per this many dock cells, at most … */
-    sailBase: 2,
-    sailPerDocks: 14,
-    sailMax: 5,
-    /** How much more often a tall ship passes with a lighthouse in the town. */
-    passLighthouse: 1.6,
+    shipsPhone: 5,
+    /** Blade Runner flying spinners cruising around the megacity perimeter. */
+    sailBase: 4,
+    sailPerDocks: 8,
+    sailMax: 7,
+    /** Frequent passing starships around the cyber beacon. */
+    passLighthouse: 2.0,
 
     // ── the hulls: half-breadth used for keeping clear (the drawn beam is in rig.ts) ──
     galleonBeam: 1.5,
@@ -36,50 +36,36 @@ export const SHIPS = defineStyle(
 
     // ── under way ──
     /** Columns a second at full sail; a galley under oars; a barge poled. */
-    sailSpeed: 1.05,
-    rowSpeed: 0.85,
-    poleSpeed: 0.4,
-    /** Full speed is lost over this many columns before the berth (sails come in on the way). */
-    slowing: 7,
-    /** How many columns in from the edge of the map a route starts and ends (a ship comes in through the edge, square to it). */
-    edgeIn: 1.4,
-    /** How far a ship heels with its sails full in a fresh breeze. */
-    heel: 0.07,
-    /** How fast a hull swings round to its course (per second). */
-    turn: 0.9,
+    sailSpeed: 1.75,
+    rowSpeed: 1.4,
+    poleSpeed: 0.95,
+    slowing: 5,
+    edgeIn: 1.2,
+    heel: 0.03,
+    turn: 1.35,
 
-    // ── a visit ──
-    /** Seconds from a berth existing to its first ship setting out for it; new berths after the first follow about this far apart. */
-    firstCall: 12,
-    callEvery: 11,
-    /** Seconds between one ship leaving and the next call (galleon, cog, galley), at least … at most. */
-    galleonGapMin: 15,
-    galleonGapMax: 50,
-    cogGapMin: 10,
-    cogGapMax: 40,
-    galleyGapMin: 12,
-    galleyGapMax: 45,
-    /** Seconds at the berth. */
-    galleonStay: 75,
-    cogStay: 45,
-    galleyStay: 50,
-    /** Seconds between one sail coming in or going up and the next. */
-    sailEvery: 1.4,
-    /** Seconds a sail takes to furl or to set. */
-    sailTime: 2.2,
-    /** Seconds the mooring lines take to warp the ship in the last stretch alongside. */
-    warp: 5,
-    /** How far out it lies before the lines take it in, in columns. */
-    warpGap: 0.38,
-    /** Crates and barrels the crew land on each visit, at most. */
+    // ── rapid cyberpunk air-traffic cadence ──
+    firstCall: 1,
+    callEvery: 2,
+    galleonGapMin: 4,
+    galleonGapMax: 10,
+    cogGapMin: 3,
+    cogGapMax: 9,
+    galleyGapMin: 3,
+    galleyGapMax: 9,
+    galleonStay: 22,
+    cogStay: 16,
+    galleyStay: 18,
+    sailEvery: 0.5,
+    sailTime: 0.8,
+    warp: 2.5,
+    warpGap: 0.35,
     goodsMax: 6,
 
-    // ── L42 passing sails ──
-    /** Seconds between tall ships crossing the horizon, at least … at most. */
-    passGapMin: 90,
-    passGapMax: 200,
-    /** Columns a second. */
-    passSpeed: 0.75,
+    // ── frequent horizon starship flybys ──
+    passGapMin: 7,
+    passGapMax: 16,
+    passSpeed: 1.55,
   },
   {
     rowboatsMax: [0, 40, 1],

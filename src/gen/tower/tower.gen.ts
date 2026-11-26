@@ -141,15 +141,16 @@ export default defineGenerator({
       });
       if (belfry >= 0 && !round) bell(b, half * 2 - 0.1, bodyTop, parts.has('actor', 'bell'));
 
-      // ── band courses ──
+      // ── glowing cyberpunk neon rings every 2 storeys ──
       const every = Math.max(1, Math.round(MONUMENTS.bandEvery));
+      const neonRing = RAMPS.roof[Math.floor(rand(s.seed, 't-neon') * RAMPS.roof.length)]!;
       for (let k = every; k < n; k += every) {
         const y = k * CELL_H;
         if (belfry >= 0 && k >= belfry) break;
-        b.with({ color: PALETTE.stoneShade, pattern: PATTERN.none, ink: `band${k}` }, () => {
+        b.with({ color: k % 4 === 0 ? neonRing : PALETTE.metal, pattern: k % 4 === 0 ? PATTERN.glow : PATTERN.metal, ink: `band${k}` }, () => {
           const r = rAt(y);
-          if (round) b.lathe([[r - 0.005, y - 0.05], [r + 0.035, y - 0.035], [r + 0.035, y + 0.035], [r - 0.005, y + 0.05]], { segments: 18 });
-          else b.boxAt([0, y - 0.04, 0], [half * 2 + 0.07, 0.08, half * 2 + 0.07]);
+          if (round) b.lathe([[r - 0.005, y - 0.045], [r + 0.045, y - 0.032], [r + 0.045, y + 0.032], [r - 0.005, y + 0.045]], { segments: 18 });
+          else b.boxAt([0, y - 0.038, 0], [half * 2 + 0.09, 0.076, half * 2 + 0.09]);
         });
       }
       if (belfry >= 0 && !round) {

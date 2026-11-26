@@ -4,20 +4,18 @@
    in src/ui/dom.ts sets the variables; the values here are the fallbacks). */
 
 :root {
-  --lc-ink: #3a2f2a;
-  --lc-paper: #f2ede3;
-  --lc-card: #fdfaf3;
-  --lc-pick: #ffd96e;
-  --lc-refuse: #e56b58;
-  --lc-soft: rgba(58, 47, 42, 0.07);
-  --lc-shadow: rgba(58, 47, 42, 0.17);
-  --lc-font: ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', 'Nunito', 'Varela Round', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --lc-ink: #e0f7ff;
+  --lc-paper: #0a1020;
+  --lc-card: rgba(11, 16, 30, 0.86);
+  --lc-pick: rgba(0, 245, 255, 0.24);
+  --lc-refuse: #ff2a85;
+  --lc-soft: rgba(0, 245, 255, 0.12);
+  --lc-shadow: rgba(0, 245, 255, 0.28);
+  --lc-font: 'Segoe UI', 'Orbitron', 'Rajdhani', system-ui, -apple-system, sans-serif;
   --lc-item: 54px;
 }
-/* Chinese: the rounded Japanese face lacks many simplified characters, and a line that mixes two faces looks
-   broken; a Chinese face first (src/i18n sets <html lang>). */
 :root:lang(zh) {
-  --lc-font: ui-rounded, 'SF Pro Rounded', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
+  --lc-font: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
 }
 
 .lc-ui {
@@ -42,10 +40,13 @@
 /* ── the paper card everything sits on ─────────────────────────────────── */
 
 .lc-card {
-  background: var(--lc-card);
-  border: 1.6px solid var(--lc-ink);
-  border-radius: 15px 13px 16px 12px / 13px 16px 12px 15px;
-  box-shadow: 1.5px 2.5px 0 var(--lc-shadow);
+  background: rgba(11, 16, 30, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1.2px solid rgba(0, 245, 255, 0.52);
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), 0 0 14px rgba(0, 245, 255, 0.18);
+  color: #e0f7ff;
 }
 
 /* ── buttons ───────────────────────────────────────────────────────────── */

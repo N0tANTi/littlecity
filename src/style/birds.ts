@@ -7,68 +7,51 @@ import { defineStyle } from '@/core/style';
 export const BIRDS = defineStyle(
   'birds',
   {
-    // ── L11 gulls ──
-    /** count = clamp(1 + waterfront dock cells ÷ gullPerDock, 1, gullMax). */
-    gullPerDock: 4,
-    gullMax: 8,
-    /** Body length nose to tail, and the length of one wing. */
-    gullSize: 0.36,
-    gullWing: 0.36,
-    /** How far from its home dock cell a gull looks for water to circle over and for a perch. */
-    gullReach: 6,
-    /** Radius of the circle: the least, and how much more a gull may take. */
-    gullRadius: 1.9,
-    gullRadiusMore: 1.8,
-    gullSpeed: 1.5,
-    /** Height above the sea, and above whatever stands under its circle. */
-    gullHeight: 1.5,
-    gullHeightMore: 1.1,
-    gullClear: 0.45,
-    /** Seconds on the wing between visits to its perch, and seconds sitting there (each ± a half). */
-    gullAloft: 26,
-    gullSit: 11,
-    /** Seconds to spiral down to the perch and to climb away from it. */
-    gullLand: 3.4,
-    gullRise: 2.2,
+    // ── Balanced Aerial Cyber-Shuttles circling the megacity rim (clean, cinematic density) ──
+    gullPerDock: 5,
+    gullMax: 5,
+    gullSize: 0.48,
+    gullWing: 0.4,
+    gullReach: 10,
+    gullRadius: 4.2,
+    gullRadiusMore: 3.4,
+    gullSpeed: 2.2,
+    gullHeight: 5.2,
+    gullHeightMore: 3.4,
+    gullClear: 1.2,
+    gullAloft: 60,
+    gullSit: 6,
+    gullLand: 2.2,
+    gullRise: 1.6,
 
-    // ── L12 pigeons ──
-    /** flock = clamp(plaza cells ÷ pigeonPerCells, 0, pigeonMax). */
-    pigeonPerCells: 3,
-    pigeonMax: 12,
-    pigeonSize: 0.25,
-    pigeonWing: 0.21,
-    /** How far from its own spot a pigeon wanders on foot. */
-    pigeonRoam: 1.3,
-    pigeonWalk: 0.32,
-    /** Seconds from the burst until the flock is down again. */
-    pigeonSettle: 5,
-    /** Height above the square and radius of the wheel the scattered flock flies. */
-    pigeonHeight: 1.7,
-    pigeonWheel: 1.9,
-    pigeonSpeed: 2.9,
+    // ── Plaza Micro-Drones (subtle ambient life) ──
+    pigeonPerCells: 6,
+    pigeonMax: 5,
+    pigeonSize: 0.24,
+    pigeonWing: 0.2,
+    pigeonRoam: 1.8,
+    pigeonWalk: 0.45,
+    pigeonSettle: 4,
+    pigeonHeight: 2.4,
+    pigeonWheel: 2.8,
+    pigeonSpeed: 3.0,
 
-    // ── L13 swifts ──
-    /** Swifts come once a tower or lighthouse is this tall, or the streets this long. */
+    // ── Cinematic Flying Spinners gliding in wide arcs around the tallest towers ──
     swiftTower: 5,
-    swiftStreets: 20,
-    /** count = clamp(street length ÷ swiftPerStreet, swiftMin, swiftMax). */
-    swiftPerStreet: 8,
-    swiftMin: 3,
-    swiftMax: 9,
-    /** They share out over this many of the tallest structures. */
-    swiftRoosts: 3,
-    swiftSize: 0.18,
-    swiftWing: 0.24,
-    swiftSpeed: 3.6,
-    /** How much faster at dusk. */
-    swiftDusk: 1.35,
-    /** Length and width of one figure-eight. */
-    swiftLoop: 2.9,
-    swiftLoopWide: 1.25,
-    /** The share of the swifts that are out by day, at dawn and at night (all of them at dusk). */
-    swiftDay: 0.6,
-    swiftDawn: 0.8,
-    swiftNight: 0.25,
+    swiftStreets: 18,
+    swiftPerStreet: 14,
+    swiftMin: 4,
+    swiftMax: 7,
+    swiftRoosts: 5,
+    swiftSize: 0.44,
+    swiftWing: 0.34,
+    swiftSpeed: 4.2,
+    swiftDusk: 1.12,
+    swiftLoop: 7.2,
+    swiftLoopWide: 3.6,
+    swiftDay: 1.0,
+    swiftDawn: 1.0,
+    swiftNight: 1.0,
 
     // ── L16 scatter ──
     /** A landing block puts up every bird within this many cells. */

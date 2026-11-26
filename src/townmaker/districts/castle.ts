@@ -41,26 +41,27 @@ export function buildCastle(town: Town): boolean {
 
     // The road in through the gate to the keep.
     for (let v = S; v >= 4; v--) pave(g, f.x(m, v), f.z(m, v));
-    // The turrets.
+    // Mega-Corp Orbital Defense Spires (14 storeys)
     const stone = C.color('tower', [[0, h, 0]], 'turret');
-    for (const [u, v] of [[0, 0], [S - 1, 0], [0, S - 1], [S - 1, S - 1]] as const) C.stack('tower', u, v, 4, stone);
-    // The curtain wall.
+    for (const [u, v] of [[0, 0], [S - 1, 0], [0, S - 1], [S - 1, S - 1]] as const) C.stack('tower', u, v, 14, stone);
+    // The perimeter wall.
     for (let i = 1; i < S - 1; i++) {
       C.put('wall', i, h, 0, 0);
       C.put('wall', 0, h, i, 0);
       C.put('wall', S - 1, h, i, 0);
       if (i < m - 1 || i > m + 1) C.put('wall', i, h, S - 1, 0);
     }
-    // The gatehouse: marble either side of a gateway arch the road runs through.
+    // The gatehouse: monolithic dark steel pylons
     const gate = (stone + 3) % 8;
-    C.stack('marble', m - 1, S - 1, 2, gate);
-    C.stack('marble', m + 1, S - 1, 2, gate);
+    C.stack('marble', m - 1, S - 1, 5, gate);
+    C.stack('marble', m + 1, S - 1, 5, gate);
     C.put('arch', m, h, S - 1, 0);
-    // The keep, with a raised corner and a flying buttress off its west face.
+    // The Corporate Arcology Citadel (18 storeys!)
     const keep = (stone + 5) % 8;
-    for (let v = 1; v <= 2; v++) for (let u = m - 1; u <= m; u++) C.stack('marble', u, v, 4, keep);
-    C.put('marble', m, h + 4, 1, keep);
-    C.put('arch', m - 2, h + 3, 2, 0);
+    for (let v = 1; v <= 2; v++) for (let u = m - 1; u <= m; u++) C.stack('marble', u, v, 16, keep);
+    C.put('marble', m, h + 16, 1, keep);
+    C.put('marble', m, h + 17, 1, keep);
+    C.put('arch', m - 2, h + 10, 2, 0);
     // The bailey: a basin and a tree or two.
     if (town.pumps) C.put('tree', m + 1, h, S - 3, 0);
     else C.put('fountain', m + 1, h, S - 3);

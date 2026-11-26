@@ -607,78 +607,56 @@ void main(){
       // and the water catches the light down the middle of the channel
       c = mix(c, uShallow, smoothstep(0.35, 0.75, sd) * inRiver * 0.16 * (0.6 + 0.4 * n2(vW.xz * 0.9 - flow * uTime * 0.1)));
     }
-    float rw = max(0.024, 0.9 / PX);     // the foam line never thins below a pixel
-    float ring1 = band(sd - 0.1 - 0.035 * sin(uTime * 1.1), rw);
-    float ring2 = band(sd - 0.34 - 0.06 * sin(uTime * 1.1 + 1.4), 0.014) * step(0.42, n2(vW.xz * 2.5 + uTime * 0.2)) * fade(0.12) * (1.0 - inRiver);
-    c = mix(c, uFoam, clamp(ring1 * 0.95 + ring2 * 0.7, 0.0, 1.0));
-    // Seasons: winter's grey sea, ice, rain rings.
-    if (uSeasonOn > 0.5) c = seasonWater(c, sd, riv, pat == 11 && vW.y > uSeaY + 0.05, pen);
-    // Things standing in the water (a dock, a hull) darken it a little where they meet it.
-    c *= mix(vec3(1.0), vec3(0.8, 0.84, 0.93), grounding(n) * uGround * smoothstep(0.15, 0.4, sd));
-    col = c;
+    // ── 3D CYBER-MEGASTRUCTURE SUB-CITY ABYSS (replaces ocean with a deep glowing sub-deck void!) ──
+    vec3 abyss = mix(uSeaDeep, uSea, smoothstep(0.0, 4.0, sd) * 0.45);
+    // Macro 3D megastructure sub-deck grid (2x2 & 0.5x0.5 glowing holographic architectural lattice)
+    vec2 gMacro = abs(fract(vW.xz * 0.25) - 0.5);
+    float macroLine = lineAA(0.5 - max(gMacro.x, gMacro.y), 0.022);
+    vec2 gFine = abs(fract(vW.xz * 1.0) - 0.5);
+    float fineLine = lineAA(0.5 - max(gFine.x, gFine.y), 0.015) * fade(0.45);
+    abyss = mix(abyss, vec3(0.03, 0.35, 0.55), macroLine * 0.65);
+    abyss = mix(abyss, vec3(0.04, 0.2, 0.36), fineLine * 0.38);
+    // Animated sub-level flying traffic light trails zooming along X and Z megastructure transit lanes!
+    float laneX = floor(vW.z * 0.5);
+    float dirX = mod(laneX, 2.0) > 0.5 ? 1.0 : -1.0;
+    float pulseX = fract(vW.x * 0.07 - uTime * 0.45 * dirX + h1(vec2(laneX, 3.1)));
+    float streakX = lineAA(abs(fract(vW.z * 0.5) - 0.5), 0.045) * smoothstep(0.84, 0.99, pulseX);
+    float laneZ = floor(vW.x * 0.5);
+    float dirZ = mod(laneZ, 2.0) > 0.5 ? 1.0 : -1.0;
+    float pulseZ = fract(vW.z * 0.07 - uTime * 0.38 * dirZ + h1(vec2(laneZ, 8.7)));
+    float streakZ = lineAA(abs(fract(vW.x * 0.5) - 0.5), 0.045) * smoothstep(0.84, 0.99, pulseZ);
+    vec3 trafficCol = dirX > 0.0 ? vec3(0.0, 0.95, 1.0) : vec3(1.0, 0.16, 0.55);
+    vec3 trafficColZ = dirZ > 0.0 ? vec3(1.0, 0.72, 0.1) : vec3(0.0, 0.95, 1.0);
+    abyss += trafficCol * streakX * 0.95 + trafficColZ * streakZ * 0.95;
+    // Glowing electric cyan energy-rim around the floating megacity structure perimeter
+    float rw = max(0.028, 1.0 / PX);
+    float ring1 = band(sd - 0.1, rw);
+    abyss = mix(abyss, uFoam, ring1 * 0.92);
+    glow = max(glow, clamp(ring1 * 0.7 + (streakX + streakZ) * 0.85 + macroLine * 0.22, 0.0, 0.95) * uGlow);
+    abyss *= mix(vec3(1.0), vec3(0.62, 0.7, 0.88), grounding(n) * uGround * smoothstep(0.15, 0.4, sd));
+    col = abyss;
   } else {
     col = shade(base, s);
 
     if (pat == 1) {
       if (top) {
-        // ── grass: ticks, the odd tuft and flower, soft uneven tone. Terrain passes "distance from sand"
-        //    in edge (0 sand to 1 grass; anything else leaves it at EDGE_FAR), so beaches get a drawn border.
-        float sandy = 0.0;
-        if (vEdge < 1.5) {
-          float e = vEdge + (n2(vW.xz * 1.9) - 0.5) * 0.55 + (n2(vW.xz * 6.3) - 0.5) * 0.14;
-          float fw = max(fwidth(e), 1e-4);
-          sandy = 1.0 - smoothstep(0.5 - fw, 0.5 + fw, e);
-          pen += (1.0 - smoothstep(0.7, 1.6, abs(e - 0.5) / fw)) * 0.32;
-        }
-        vec3 grass = col * (0.965 + 0.07 * n2(vW.xz * 0.45 + 3.0));
-        // Meadow: wide patches of longer, deeper grass with a wandering edge, so open ground is not one flat green.
-        float meadow = n2(vW.xz * 0.21 + 13.0) + (n2(vW.xz * 1.7 + 5.0) - 0.5) * 0.16;
-        float mfw = max(fwidth(meadow), 1e-4);
-        float deep = smoothstep(0.56 - mfw, 0.56 + mfw, meadow);
-        grass *= mix(vec3(1.0), vec3(0.93, 0.965, 0.9), deep);
-        grass = mix(grass, grass * vec3(0.78, 0.88, 0.74), (1.0 - smoothstep(0.6, 1.6, abs(meadow - 0.56) / mfw)) * 0.5);
-        vec2 p = vW.xz * 3.6; vec2 c = floor(p); vec2 f = fract(p) - 0.5;
-        float r = h1(c);
-        f -= (vec2(h1(c + 3.1), h1(c + 7.7)) - 0.5) * 0.5;
-        vec2 dir = normalize(vec2(1.0, -1.0) + (r - 0.5) * 1.1);
-        float t = clamp(dot(f, dir), -0.15, 0.15);
-        float m = lineAA(length(f - dir * t), 0.042) * step(0.34, r);
-        // a second, sparser layer: two-stroke tufts
-        vec2 p2 = vW.xz * 1.7 + 5.3; vec2 c2 = floor(p2); vec2 f2 = fract(p2) - 0.5;
-        float r2 = h1(c2 + 11.0);
-        f2 -= (vec2(h1(c2 + 2.3), h1(c2 + 8.9)) - 0.5) * 0.6;
-        vec2 d1 = normalize(vec2(0.55, -1.0)), d2 = normalize(vec2(1.0, -0.4));
-        float tuft = max(lineAA(length(f2 - d1 * clamp(dot(f2, d1), 0.0, 0.1)), 0.016), lineAA(length(f2 - d2 * clamp(dot(f2, d2), 0.0, 0.085)), 0.016)) * step(0.5, r2);
-        grass = mix(grass, grass * vec3(0.54, 0.73, 0.5), max(m * fade(0.28), tuft * fade(0.5)));
-        if (uSeasonOn > 0.5) grass = seasonGrass(grass);   // Seasons
-        // flowers: rare specks of palette colour
-        vec2 p3 = vW.xz * 2.3 + 1.7; vec2 c3 = floor(p3); vec2 f3 = fract(p3) - 0.5;
-        float r3 = h1(c3 + 4.0);
-        f3 -= (vec2(h1(c3 + 6.1), h1(c3 + 9.7)) - 0.5) * 0.7;
-        float dotm = lineAA(length(f3), 0.085) * step(0.93, r3) * fade(0.2);
-        vec3 fl = r3 > 0.977 ? uFlowerA : (r3 > 0.953 ? uFlowerB : uFlowerC);
-        grass = mix(grass, fl, dotm);
-        // From far off single flowers vanish, so they gather into drifts: looser, bigger specks where a slow noise says so.
-        float drift = smoothstep(0.55, 0.75, n2(vW.xz * 0.33 + 41.0));
-        vec2 p4 = vW.xz * 1.15 + 7.3; vec2 c4 = floor(p4); vec2 f4 = fract(p4) - 0.5;
-        float r4 = h1(c4 + 17.0);
-        f4 -= (vec2(h1(c4 + 3.3), h1(c4 + 8.1)) - 0.5) * 0.7;
-        float speck = lineAA(length(f4), max(0.07, 1.25 / PX)) * step(1.0 - 0.55 * drift, r4) * (1.0 - fade(0.2)) * (1.0 - sandy);
-        grass = mix(grass, r4 > 0.85 ? uFlowerA : (r4 > 0.7 ? uFlowerB : uFlowerC), speck * 0.8);
-        // ... and the deeper meadow carries a few darker tussocks.
-        vec2 p5 = vW.xz * 0.9 + 3.1; vec2 c5 = floor(p5); vec2 f5 = fract(p5) - 0.5;
-        f5 -= (vec2(h1(c5 + 5.3), h1(c5 + 1.1)) - 0.5) * 0.7;
-        float tussock = lineAA(length(f5 * vec2(1.0, 1.7)), max(0.09, 1.4 / PX)) * step(0.62, h1(c5 + 23.0)) * deep * (1.0 - fade(0.3));
-        grass = mix(grass, grass * vec3(0.8, 0.9, 0.76), tussock * 0.8);
-        // sand: stipple
-        vec3 sand = shade(uSand, s) * (0.975 + 0.05 * n2(vW.xz * 0.7));
-        vec2 ps = vW.xz * 9.0; vec2 cs = floor(ps); vec2 fs = fract(ps) - 0.5;
-        float rs = h1(cs);
-        float st = lineAA(length(fs - (vec2(h1(cs + 2.0), h1(cs + 9.0)) - 0.5) * 0.6), 0.09) * step(0.74, rs);
-        pen += st * 0.3 * fade(0.11) * sandy;
-        col = mix(grass, sand, sandy);
+        // ── High-contrast engineered titanium cyber-deck plating (zero pastoral grass/meadow!) ──
+        vec2 plate = abs(fract(vW.xz) - 0.5);
+        float joint = lineAA(0.5 - max(plate.x, plate.y), 0.015) * fade(0.85);
+        vec2 sub = abs(fract(vW.xz * 2.0) - 0.5);
+        float subJoint = lineAA(0.5 - max(sub.x, sub.y), 0.01) * fade(0.35);
+        float panelVar = 0.94 + 0.12 * h1(floor(vW.xz));
+        col *= panelVar;
+        pen += joint * 0.34 + subJoint * 0.14;
+        // Occasional glowing deck telemetry LED nodes
+        vec2 cId = floor(vW.xz + 0.5);
+        float rLed = h1(cId + 23.7);
+        float led = lineAA(length(fract(vW.xz + 0.5) - 0.5), 0.036) * step(0.84, rLed) * fade(0.45);
+        vec3 ledCol = rLed > 0.92 ? vec3(0.0, 0.95, 1.0) : vec3(1.0, 0.2, 0.58);
+        col = mix(col, ledCol, led * 0.85);
+        glow = max(glow, led * 0.8 * uGlow);
       } else {
-        col *= 0.97 + 0.05 * n2(wall * 3.0);
+        col *= 0.94 + 0.08 * n2(wall * 3.0);
       }
     } else if (pat == 2) {
       // ── shingles: rows down the slope, short joints, each shingle a hair different
@@ -695,64 +673,87 @@ void main(){
       // ── earth: speckles and strata on slab and bank sides
       if (side) col = earthLook(col, pen);
     } else if (pat == 4) {
-      // ── stone courses
-      float y = vW.y * 6.0; float row = floor(y);
+      // ── corporate monolith / arcology cladding (stone -> sleek dark steel panels + glowing horizontal neon ribs!)
+      float y = vW.y * 5.0; float row = floor(y);
       float a = side ? along : vW.x + vW.z;
-      float x = a * 3.2 + row * 0.5;
-      float m = lineAA(abs(fract(y) - 0.5), 0.04);
+      float x = a * 2.5;
+      float m = lineAA(abs(fract(y) - 0.5), 0.035);
       if (side) {
-        m = max(m, lineAA(abs(fract(x) - 0.5), 0.025));
-        col *= 0.965 + 0.07 * h1(vec2(floor(x + 0.5), row));
+        m = max(m, lineAA(abs(fract(x) - 0.5), 0.02));
+        col *= 0.94 + 0.1 * h1(vec2(floor(x + 0.5), row));
+        // On tall corporate arcology citadels & monolith towers (y > 2.4), add sleek glowing cyber-slit windows!
+        if (vW.y > 2.4) {
+          float flr = fract(vW.y / 0.8);
+          float slitY = lineAA(abs(flr - 0.52), 0.06);
+          float slitX = step(0.16, abs(fract(along) - 0.5));
+          float litMask = step(0.28, h1(vec2(floor(vW.y / 0.8), floor(along) + vId.x * 31.0)));
+          float rib = slitY * slitX * litMask;
+          vec3 ribCol = h1(vec2(floor(vW.y / 0.8) * 1.7, vId.y * 53.0)) > 0.45 ? vec3(0.0, 0.92, 1.0) : vec3(1.0, 0.2, 0.58);
+          col = mix(col, ribCol, rib * 0.9);
+          glow = max(glow, rib * 0.88 * uGlow);
+        }
       }
-      pen = m * 0.22 * fade(0.16);
+      pen = m * 0.24 * fade(0.16);
     } else if (pat == 5) {
-      // ── paving: one tile per grid cell (it shows the build grid), quartered faintly
+      // ── cyber-asphalt paving: dark wet slate tiles with crisp glowing circuit seams
       if (top) {
         vec2 f = abs(fract(vW.xz) - 0.5);
-        pen = lineAA(0.5 - max(f.x, f.y), 0.012) * 0.28 * fade(1.0);
+        float seam = lineAA(0.5 - max(f.x, f.y), 0.014) * fade(1.0);
+        pen = seam * 0.36;
         vec2 g = abs(fract(vW.xz * 2.0) - 0.5);
-        pen += lineAA(0.5 - max(g.x, g.y), 0.008) * 0.08 * fade(0.5);
-        col *= 0.975 + 0.05 * h1(floor(vW.xz * 2.0));
+        pen += lineAA(0.5 - max(g.x, g.y), 0.008) * 0.12 * fade(0.5);
+        col *= 0.92 + 0.12 * h1(floor(vW.xz * 2.0));
+        // Subtle wet-street neon sheen & occasional cyan circuit node at tile intersections
+        float node = lineAA(length(fract(vW.xz + 0.5) - 0.5), 0.04) * step(0.76, h1(floor(vW.xz + 0.5) + 19.0));
+        vec3 nodeCol = h1(floor(vW.xz + 0.5) + 4.2) > 0.45 ? vec3(0.0, 0.92, 1.0) : vec3(1.0, 0.18, 0.55);
+        col = mix(col, nodeCol, node * 0.72 * fade(0.45));
+        glow = max(glow, node * 0.7 * uGlow * fade(0.45));
       }
     } else if (pat == 6 || pat == 26) {
-      // ── planks: boards along x (6) or along z (26) on tops, level boards on sides
+      // ── industrial steel deck plating
       float across = top ? (pat == 6 ? vW.z : vW.x) : vW.y;
       float run = top ? (pat == 6 ? vW.x : vW.z) : along;
-      float b = across * 9.0;
+      float b = across * 7.0;
       float board = floor(b + 0.5);
-      col *= 0.955 + 0.09 * h1(vec2(board, 7.0));
-      pen = lineAA(abs(fract(b) - 0.5), 0.05) * 0.25;
-      float jr = run * 1.6 + h1(vec2(board, 2.0)) * 5.0;
-      pen += lineAA(abs(fract(jr) - 0.5), 0.012) * 0.2 * step(abs(fract(b + 0.5) - 0.5), 0.42);
+      col *= 0.94 + 0.1 * h1(vec2(board, 7.0));
+      pen = lineAA(abs(fract(b) - 0.5), 0.04) * 0.26;
+      float jr = run * 1.4 + h1(vec2(board, 2.0)) * 5.0;
+      pen += lineAA(abs(fract(jr) - 0.5), 0.012) * 0.18 * step(abs(fract(b + 0.5) - 0.5), 0.42);
       pen *= fade(0.11);
     } else if (pat == 7) {
-      // ── glass: a diagonal glint by day; at dusk the windows come on one by one
+      // ── cyberpunk skyscraper curtain-wall glass: multi-tone electric neon interior lights!
       hatchable = 0.0;
       float g = fract((vW.x - vW.z) * 2.2 + vW.y * 2.6);
-      float glint = smoothstep(0.02, 0.0, abs(g - 0.35) - 0.06) * 0.45;
-      col = mix(col, vec3(1.0), glint);
-      float hsh = h1(vId * 255.0 + 0.37);
-      // Param c of the slot brings the panes forward (a shop lights before the street: L07).
-      float at = hsh * 0.75 - vParams.z;
-      // Param d of the slot: panes below this height are dark (downstairs has gone to bed: L07). Every
-      // pane of a lit house lights in the end (a silhouette in a window must be in a lit one).
-      float upstairs = vParams.w > 0.0 ? step(vParams.w, vW.y) : 1.0;
-      float on = smoothstep(at, at + 0.12, uGlow) * upstairs * vParams.x * step(0.001, uGlow);
-      vec3 lit = mix(uLamp, uWhite, glint * 0.5) * (0.9 + 0.1 * h1(vId * 91.0));
-      col = mix(col, lit, on);
-      glow = on;
+      float glint = smoothstep(0.02, 0.0, abs(g - 0.35) - 0.06) * 0.48;
+      col = mix(col, vec3(0.45, 0.88, 1.0), glint * 0.55);
+      // Deterministic per-window/per-floor hash so skyscrapers show rich mosaic of lit & dark suites on EVERY side!
+      vec2 winCell = floor(vec2(vW.x * 1.13 + vW.z * 1.71, vW.y * 1.25));
+      float hsh = h1(winCell + vId * 71.0 + 0.37);
+      float tone = h1(winCell * 1.7 + vId * 113.0 + 5.1);
+      float officeOcc = mix(step(0.46, hsh), 1.0, vParams.x);
+      float at = hsh * 0.68 - vParams.z - 0.14;
+      float litWeight = smoothstep(at, at + 0.12, uGlow) * officeOcc;
+      // 5 authentic cyberpunk window neon temperatures: cyan, amber-gold, hot magenta, cool ice-white, synth violet
+      vec3 neonLit = tone < 0.32 ? vec3(0.02, 0.88, 1.0)
+                   : tone < 0.58 ? vec3(1.0, 0.72, 0.12)
+                   : tone < 0.76 ? vec3(1.0, 0.18, 0.58)
+                   : tone < 0.90 ? vec3(0.78, 0.94, 1.0)
+                   :               vec3(0.72, 0.32, 1.0);
+      vec3 lit = mix(neonLit, vec3(1.0), glint * 0.35) * (0.88 + 0.16 * h1(vId * 91.0));
+      col = mix(col, lit, litWeight);
+      glow = litWeight * 0.92;
     } else if (pat == 8) {
-      // ── marble: soft tone drift, faint veins, and a bevel under marked top edges
+      // ── corporate arcology monolithic cladding (marble -> dark obsidian megastructure with glowing neon ribs!)
       vec2 p = abs(n.y) > 0.5 ? vW.xz : (abs(n.x) > abs(n.z) ? vec2(vW.z, vW.y) : vec2(vW.x, vW.y));
-      col *= 0.955 + 0.08 * n2(p * 0.8 + 7.0);
-      float warp = n2(p * 1.3) * 1.8 + n2(p * 3.1) * 0.6;
-      float v = abs(fract((p.x * 0.6 + p.y * 0.4) + warp) - 0.5);
-      float fd = smoothstep(0.25, 0.7, n2(p * 0.6 + 3.0));
-      col = mix(col, col * vec3(0.9, 0.9, 0.96), lineAA(v, 0.05) * fd * 0.5);
-      col = mix(col, col * vec3(0.7, 0.72, 0.84), lineAA(v, 0.007) * fd * 0.8);
+      col *= 0.92 + 0.12 * n2(p * 0.8 + 7.0);
       if (abs(n.y) < 0.5) {
-        col = mix(col, base * 1.02, lineAA(abs(vEdge - 0.032), 0.032));
-        pen = lineAA(abs(vEdge - 0.07), 0.006) * 0.5;
+        // Horizontal glowing cyber-slit bands every storey on Mega-Corp fortresses!
+        float bandY = fract(vW.y / 0.8);
+        float slit = lineAA(abs(bandY - 0.52), 0.055) * step(0.18, abs(fract(along) - 0.5));
+        vec3 ribCol = h1(floor(vec2(vW.y * 1.25, vId.x * 40.0))) > 0.42 ? vec3(0.0, 0.9, 1.0) : vec3(1.0, 0.18, 0.55);
+        col = mix(col, ribCol, slit * 0.88);
+        glow = max(glow, slit * 0.85 * uGlow);
+        pen = lineAA(abs(vEdge - 0.07), 0.008) * 0.45;
       }
     } else if (pat == 9) {
       // ── sand: stipple
@@ -889,12 +890,12 @@ void main(){
       float ring = lineAA(abs(length(f) - 0.2 - 0.06 * sin(uTime * 2.0 + r * 30.0)), 0.05) * step(0.45, r);
       col = mix(col, shade(uSea, s), ring * 0.55 * fade(0.14));
     } else if (pat == 25) {
-      // ── glow: lamp glass, lanterns. Unshaded by day, radiant at night.
+      // ── cyberpunk neon glow: billboards, roof strips, holo-signs, light pylons (ALWAYS radiant!)
       hatchable = 0.0;
-      col = shade(base, mix(s, 1.0, 0.7));
-      float on = uGlow * vParams.x;
-      col = mix(col, base * 1.04, on);
-      glow = on;
+      col = shade(base, mix(s, 1.0, 0.85));
+      float neonOn = max(0.82, uGlow * vParams.x);
+      col = mix(col, base * 1.28, neonOn);
+      glow = neonOn;
     } else if (pat == 11) {
       // water on a side face (a fall, a basin wall): falling streaks
       hatchable = 0.0;

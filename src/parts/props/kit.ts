@@ -42,21 +42,17 @@ export function clothColors(): readonly string[] {
  * Returns the height of the glass's middle (where the light is).
  */
 export function lantern(b: MeshBuilder, size: number, ink = 'lantern', metal: ColorInput = PALETTE.metal): number {
-  const w0 = size * 0.31, w1 = size * 0.5, h = size * 1.05;
-  // The lathe's four sides sit on the diagonals; a quarter-turn squares them to the axes.
-  b.at(rotationY(Math.PI / 4), () => {
-    b.with({ color: metal, pattern: PATTERN.metal, ink: `${ink}-cap` }, () => {
-      b.lathe([[w0 * 1.5, 0], [w0 * 1.5, size * 0.1]], { segments: 4, smooth: false, capTop: true, capBottom: true });
-    });
-    b.with({ color: PALETTE.yellow, pattern: PATTERN.glow, ink: `${ink}-glass` }, () => {
-      b.lathe([[w0 * 1.2, size * 0.1], [w1 * 1.3, size * 0.1 + h]], { segments: 4, smooth: false });
-    });
-    b.with({ color: metal, pattern: PATTERN.metal, ink: `${ink}-cap` }, () => {
-      const y = size * 0.1 + h;
-      b.lathe([[w1 * 1.75, y], [w1 * 0.6, y + size * 0.42], [0, y + size * 0.62]], { segments: 4, smooth: false, capBottom: true });
-    });
+  const w = size * 0.52, h = size * 1.15;
+  // Sleek cyberpunk glowing cyan/magenta neon cube light-head
+  b.with({ color: metal, pattern: PATTERN.metal, ink: `${ink}-cap` }, () => {
+    b.boxAt([0, 0, 0], [w * 1.15, size * 0.12, w * 1.15]);
+    b.boxAt([0, size * 0.12 + h, 0], [w * 1.25, size * 0.14, w * 1.25]);
   });
-  return size * 0.1 + h * 0.5;
+  const neon = ink.endsWith('1') || ink.endsWith('3') ? '#ff2a85' : '#00f5ff';
+  b.with({ color: neon, pattern: PATTERN.glow, ink: `${ink}-glass` }, () => {
+    b.boxAt([0, size * 0.12, 0], [w, h, w], { skip: ['bottom', 'top'] });
+  });
+  return size * 0.12 + h * 0.5;
 }
 
 /** A round post standing on the origin, tapering from r0 to r1. */

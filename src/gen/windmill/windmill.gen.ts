@@ -41,15 +41,15 @@ export default defineGenerator({
     const door = features.find((f) => f.type === 'door');
 
     b.at(translation(cx, y0, cz), () => {
-      // Foot: a stone ring. Body: one smooth white surface, a hair fatter in the middle like a drawn line.
-      b.with({ color: PALETTE.stoneShade, pattern: PATTERN.stone, ink: 'foot' }, () =>
-        b.lathe([[foot + 0.045, 0], [foot + 0.045, 0.09], [foot + 0.01, 0.12]], { segments: 16 }));
-      b.with({ color: PALETTE.white, pattern: PATTERN.plaster, ink: 'body' }, () =>
+      // Cyberpunk Plasma Energy Turbine Pylon: dark titanium core with glowing cyan energy bands!
+      b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: 'foot' }, () =>
+        b.lathe([[foot + 0.05, 0], [foot + 0.05, 0.1], [foot + 0.01, 0.13]], { segments: 16 }));
+      b.with({ color: PALETTE.stone, pattern: PATTERN.metal, ink: 'body' }, () =>
         b.lathe([[foot, 0], [radiusAt(H * 0.5) + 0.012, H * 0.5], [neck, H]], { segments: 16 }));
-      // A band course where each further cell begins, so a tall mill has storeys.
       for (let k = 1; k < n; k++) {
-        const y = k * CELL_H, r = radiusAt(y) + 0.012;
-        b.with({ color: PALETTE.stoneShade, ink: `band${k}` }, () => b.lathe([[r + 0.02, y - 0.03], [r + 0.02, y + 0.03]], { segments: 16, capTop: true }));
+        const y = k * CELL_H, r = radiusAt(y) + 0.015;
+        b.with({ color: k % 2 === 1 ? '#00f5ff' : '#ff2a85', pattern: PATTERN.glow, ink: `band${k}` }, () =>
+          b.lathe([[r + 0.025, y - 0.032], [r + 0.025, y + 0.032]], { segments: 16, capTop: true }));
       }
       // Windows: two per storey on opposite sides, winding a quarter turn each storey, so every
       // quarter of the compass sees some. Never where the door is, nor behind the sails.

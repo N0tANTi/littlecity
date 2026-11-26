@@ -93,14 +93,21 @@ export default defineGenerator({
       b.with({ color: PALETTE.stoneShade, pattern: PATTERN.stone, ink: 'plinth' }, () =>
         b.lathe([[RF + 0.075, foot], [RF + 0.075, foot + 0.08], [rAt(plinthTop) + 0.01, plinthTop]], { segments: 18 }),
       );
-      // One band per storey, red directly under the gallery and alternating down.
+      // Cyberpunk Harbor Holo-Beacon: dark titanium bands with glowing electric cyan/magenta plasma rings!
       for (let i = 0; i < bands; i++) {
         const y0 = i === 0 ? plinthTop : (i * deck) / bands;
         const y1 = ((i + 1) * deck) / bands;
-        const red = (bands - 1 - i) % 2 === 0;
-        b.with({ color: folly ? (i % 2 === 0 ? PALETTE.stone : PALETTE.stoneShade) : red ? PALETTE.red : PALETTE.white, pattern: folly ? PATTERN.stone : PATTERN.plaster, ink: `band${i}` }, () =>
+        const isNeonRing = i % 2 === 1;
+        b.with({ color: i % 2 === 0 ? PALETTE.stone : PALETTE.metal, pattern: PATTERN.metal, ink: `band${i}` }, () =>
           b.lathe([[rAt(y0), y0], [rAt(y1), y1]], { segments: 18, capTop: !shape.lantern && i === bands - 1 }),
         );
+        if (isNeonRing && !folly) {
+          const ry = (y0 + y1) * 0.5;
+          const rr = rAt(ry) + 0.025;
+          b.with({ color: i % 4 === 1 ? '#00f5ff' : '#ff2a85', pattern: PATTERN.glow, ink: `ring${i}` }, () =>
+            b.lathe([[rr - 0.02, ry - 0.04], [rr, ry - 0.03], [rr, ry + 0.03], [rr - 0.02, ry + 0.04]], { segments: 18 }),
+          );
+        }
       }
     });
 
@@ -139,17 +146,17 @@ export default defineGenerator({
           }
           if (f.variant !== 'lantern-room') break;
           draw(f.id, translation(0, deck, 0), (mb) => {
-            const r = Math.min(0.2, RT - 0.06);
-            mb.with({ color: PALETTE.white, pattern: PATTERN.none, ink: 'kerb' }, () => mb.lathe([[r + 0.035, 0], [r + 0.035, 0.11], [r, 0.11]], { segments: 12 }));
-            // The glass and its glazing bars are one object: the bars read by colour.
+            const r = Math.min(0.22, RT - 0.04);
+            mb.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: 'kerb' }, () => mb.lathe([[r + 0.04, 0], [r + 0.04, 0.11], [r, 0.11]], { segments: 12 }));
+            // Glowing electric cyan plasma core
             mb.setInk('lantern');
-            mb.with({ color: PALETTE.yellow, pattern: PATTERN.glow }, () => mb.lathe([[r, 0.11], [r, 0.42]], { segments: 12 }));
-            mb.with({ color: PALETTE.metal, pattern: PATTERN.none }, () => around(mb, 6, r, 0, () => mb.box([-0.014, 0.11, 0], [0.014, 0.42, 0.01], { skip: ['bottom', 'top', 'n'] })));
-            mb.with({ color: PALETTE.red, pattern: PATTERN.none, ink: 'roof' }, () =>
-              mb.lathe([[r, 0.42], [r + 0.1, 0.4], [r + 0.1, 0.43], [(r + 0.1) * 0.58, 0.55], [0, 0.7]], { segments: 14 }),
+            mb.with({ color: '#00f5ff', pattern: PATTERN.glow }, () => mb.lathe([[r, 0.11], [r, 0.48]], { segments: 12 }));
+            mb.with({ color: PALETTE.metal, pattern: PATTERN.metal }, () => around(mb, 6, r, 0, () => mb.box([-0.014, 0.11, 0], [0.014, 0.48, 0.01], { skip: ['bottom', 'top', 'n'] })));
+            mb.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: 'roof' }, () =>
+              mb.lathe([[r, 0.48], [r + 0.12, 0.48], [r + 0.12, 0.54], [r * 0.45, 0.66], [0.025, 1.35]], { segments: 14, capTop: true }),
             );
-            mb.with({ color: PALETTE.metal, pattern: PATTERN.none, ink: 'finial' }, () => ball(mb, 0, 0.73, 0, 0.04, 0.04, 8));
-            return { lantern: translation(0, 0.27, 0), 'tower-top': translation(0, 0.77, 0), 'flag-mount': translation(0, 0.77, 0) };
+            mb.with({ color: '#ff2a85', pattern: PATTERN.glow, ink: 'finial' }, () => ball(mb, 0, 1.38, 0, 0.055, 0.055, 8));
+            return { lantern: translation(0, 0.3, 0), 'tower-top': translation(0, 1.44, 0), 'flag-mount': translation(0, 1.44, 0) };
           });
           break;
         }

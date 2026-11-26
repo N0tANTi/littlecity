@@ -56,12 +56,13 @@ float sdRound(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(m
 void main(){
   vec2 ndc = vUv * 2.0 - 1.0;
   vec3 p = uEye + uRight * ndc.x + uUp * ndc.y;
-  // Where this pixel's ray meets the sheet of paper the island floats above.
+  // Neutral reference sky so compositeFragment can apply rich 24h Day/Dusk/Night/Dawn gradients
+  // while preserving exact floating-slab shadow attenuation.
   float t = (uShadowY - p.y) / min(uForward.y, -0.01);
   vec3 hit = p + uForward * t;
   float d = sdRound(hit.xz - uSlab.xy - vec2(-0.5, -0.9), uSlab.zw, 3.4);
-  float sh = uShadow * (1.0 - smoothstep(-1.4, 2.6, d));
-  oColor = vec4(mix(uPaper, uInk, sh), 0.0);
+  float sh = uShadow * (1.0 - smoothstep(-1.4, 2.8, d));
+  oColor = vec4(vec3(0.45 * (1.0 - sh * 0.65)), 0.0);
   oId = vec4(0.5, 0.5, 0.0, 0.0);
 }
 `;
@@ -98,31 +99,26 @@ void main(){
   vec2 ndc = vUv * 2.0 - 1.0;
   vec3 dir = normalize(uForward + uRight * ndc.x + uUp * ndc.y);
   float az = atan(dir.x, dir.z);
-  vec3 col = uPaper;
-  // A wash low in the sky, its upper edge wandering as a brush's does.
-  float reach = 0.16 + 0.05 * (n2(vec2(az * 3.0, 1.0)) - 0.5) + 0.03 * (n2(vec2(az * 11.0, 4.0)) - 0.5);
-  float sky = 1.0 - smoothstep(0.0, reach, max(dir.y, 0.0));
-  col = mix(col, uSeaWash, sky * 0.32 * step(0.0, dir.y));
+  vec3 zenith = mix(uPaper, vec3(0.02, 0.035, 0.10), 0.78);
+  vec3 horizNeon = mix(vec3(0.24, 0.10, 0.34), vec3(0.05, 0.25, 0.38), 0.5 + 0.5 * sin(az * 2.0 + 0.8));
+  vec3 col = mix(horizNeon, zenith, smoothstep(0.0, 0.38, max(dir.y, 0.0)));
+  // Atmospheric cyberpunk neon haze along the skyline horizon
+  float bandH = exp(-abs(dir.y) * 14.0);
+  col += vec3(0.32, 0.08, 0.26) * bandH * 0.45;
   if (dir.y < 0.0) {
-    // The far sea: where this ray meets the water's level, outside the slab.
+    // Deep midnight reflective harbor water fading into neon horizon fog
     float t = (uSeaY - uEye.y) / dir.y;
     vec2 hit = uEye.xz + dir.xz * max(t, 0.0);
     vec2 q = abs(hit - uSlab.xy) - uSlab.zw;
     float out_ = length(max(q, 0.0));
-    float fadeAway = 1.0 - smoothstep(4.0, 70.0 + 30.0 * n2(vec2(az * 2.0, 7.0)), out_);
-    float wash = (0.55 + 0.45 * fadeAway) * fadeAway * smoothstep(0.0, 0.004, -dir.y);
-    wash *= 0.92 + 0.16 * n2(hit * 0.05);
-    col = mix(col, uSeaWash, clamp(wash, 0.0, 1.0) * 0.9);
-    // A few long swells in pencil, lying on the water, thinning out with the wash.
-    float w = hit.y * 0.35 + 0.6 * n2(hit * 0.04);
-    float fw = max(fwidth(w), 1e-4);
-    float line = 1.0 - smoothstep(0.0, fw * 1.4, abs(fract(w) - 0.5) - 0.0);
-    float broken = smoothstep(0.55, 0.7, n2(vec2(hit.x * 0.08, floor(w) * 3.1)));
-    col = mix(col, mix(uSeaWash, uInk, 0.35), line * broken * fadeAway * 0.5 * step(fw, 0.4));
+    float fadeAway = 1.0 - smoothstep(4.0, 75.0, out_);
+    vec3 seaCol = mix(vec3(0.03, 0.07, 0.14), uSeaWash, 0.45);
+    col = mix(col, seaCol, clamp(fadeAway * 0.92, 0.0, 1.0) * smoothstep(0.0, 0.004, -dir.y));
+    float shimmer = smoothstep(0.58, 0.86, n2(vec2(hit.x * 0.22, hit.y * 0.08)));
+    col += mix(vec3(0.0, 0.55, 0.75), vec3(0.75, 0.12, 0.48), n2(hit * 0.04)) * shimmer * fadeAway * 0.16;
   }
-  // The horizon, pencilled lightly where the sea wash has thinned away.
   float hz = abs(dir.y) / max(uPxAngle, 1e-5);
-  col = mix(col, uInk, (1.0 - smoothstep(0.3, 1.1, hz)) * 0.18 * (0.6 + 0.4 * n2(vec2(az * 40.0, 2.0))));
+  col += vec3(0.0, 0.85, 1.0) * (1.0 - smoothstep(0.4, 2.2, hz)) * 0.18;
   if (uFlat > 0.0) {
     // Seen down a narrow field of view from far off, the picture is the orbit camera's, and so is the
     // page behind it: paper, with the slab's shadow where this ray meets the sheet under it (paperFragment).
@@ -403,22 +399,58 @@ void main(){
   float facing = mix(dot(decN(sid), uLightView), 1.0, bg);
   g *= mix(uShadeTint, uTint, smoothstep(-0.15, 0.35, facing));
   g = mix(vec3(dot(g, LUM)), g, uSat) + uLift;
+  // Dynamic 24-hour Cyberpunk atmospheric sky gradient (crisp silver-blue Day -> blazing Blade-Runner amber/magenta Sunset -> starry Night -> rose-cyan Dawn!)
+  if (bg > 0.5) {
+    float skyH = vUv.y;
+    float skyApply = 1.0;
+#ifdef PERSP
+    vec2 ndcBg = vUv * 2.0 - 1.0;
+    vec3 dirBg = normalize(uForward + uRight * ndcBg.x + uUp * ndcBg.y);
+    skyH = clamp(dirBg.y * 2.2 + 0.18, 0.0, 1.0);
+    skyApply = mix(smoothstep(-0.02, 0.05, dirBg.y), 1.0, uFlat);
+#endif
+    float skyNight = smoothstep(0.06, 0.85, uStars);
+    float skyWarm = clamp((uTint.r - uTint.b) * 1.75, 0.0, 1.0);
+    float skyRose = clamp((uTint.r - uTint.g) * 2.4, 0.0, 1.0) * (1.0 - skyWarm) * (1.0 - skyNight * 0.75);
+    float skyDay = clamp((dot(uTint, LUM) - 0.58) / 0.36, 0.0, 1.0) * (1.0 - skyNight) * (1.0 - skyWarm * 0.85) * (1.0 - skyRose * 0.65);
+
+    vec3 nightSky = mix(vec3(0.15, 0.08, 0.24), mix(vec3(0.05, 0.09, 0.22), vec3(0.018, 0.032, 0.10), smoothstep(0.32, 1.0, skyH)), smoothstep(0.0, 0.46, skyH));
+    vec3 daySky = mix(vec3(0.80, 0.92, 1.0), mix(vec3(0.54, 0.75, 0.95), vec3(0.30, 0.52, 0.82), smoothstep(0.55, 1.0, skyH)), smoothstep(0.0, 0.65, skyH));
+    vec3 duskSky = mix(vec3(1.0, 0.50, 0.22), mix(vec3(0.86, 0.26, 0.42), vec3(0.28, 0.10, 0.36), smoothstep(0.68, 1.0, skyH)), smoothstep(0.0, 0.72, skyH));
+    vec3 dawnSky = mix(vec3(1.0, 0.72, 0.78), mix(vec3(0.76, 0.60, 0.86), vec3(0.28, 0.42, 0.72), smoothstep(0.68, 1.0, skyH)), smoothstep(0.0, 0.72, skyH));
+
+    vec3 todSky = nightSky;
+    todSky = mix(todSky, daySky, clamp(skyDay, 0.0, 1.0));
+    todSky = mix(todSky, dawnSky, clamp(skyRose, 0.0, 1.0));
+    todSky = mix(todSky, duskSky, clamp(skyWarm, 0.0, 1.0));
+    // Preserve soft floating-slab shadow from paperFragment in ortho mode (full sky brightness in 3D fly mode)
+#ifdef PERSP
+    float slabShade = 1.0;
+#else
+    float slabShade = clamp(c0.r / 0.45, 0.48, 1.0);
+#endif
+    g = mix(g, todSky * slabShade, skyApply);
+  }
   g = mix(g, col, glow);
   if (uGlow > 0.01 && uHalo > 0.0) {
-    // A warm halo round anything lit: two rings of taps on the glow channel.
+    // True silky multicolor Cyberpunk neon bloom: tight smooth 2-ring kernel with zero discrete dots!
     float h = 0.0;
     vec3 hc = vec3(0.0);
     for (int i = 0; i < 8; i++) {
       float a = float(i) * 0.7854;
-      vec2 d = vec2(cos(a), sin(a)) * uPR / uOut;
-      vec4 t1 = texture(tColor, vUv + d * 4.5), t2 = texture(tColor, vUv + d * 10.0);
-      h += t1.a + 0.6 * t2.a;
-      hc += t1.rgb * t1.a + 0.6 * t2.rgb * t2.a;
+      float a2 = a + 0.3927;
+      vec2 d1 = vec2(cos(a), sin(a)) * uPR / uOut;
+      vec2 d2 = vec2(cos(a2), sin(a2)) * uPR / uOut;
+      vec4 t1 = texture(tColor, vUv + d1 * 2.5);
+      vec4 t2 = texture(tColor, vUv + d2 * 5.6);
+      h += t1.a + 0.52 * t2.a;
+      hc += t1.rgb * t1.a + 0.52 * t2.rgb * t2.a;
     }
-    // Seasons: while the festival's lights are up, a halo takes the colour of what glows.
-    vec3 warm = uFestive > 0.0 ? mix(uLampWarm, hc / max(h, 1e-3), uFestive * 0.7) : uLampWarm;
-    h = clamp(h / 8.0, 0.0, 1.0);
-    g += warm * h * uHalo * uGlow * (1.0 - glow) * 0.55;
+    vec3 neonTint = h > 0.001 ? (hc / h) : uLampWarm;
+    float nl = dot(neonTint, LUM);
+    neonTint = clamp(mix(vec3(nl), neonTint, 1.32), 0.0, 1.35);
+    h = clamp(h / 6.8, 0.0, 1.0);
+    g += neonTint * h * uHalo * uGlow * (1.0 - glow * 0.55) * 0.84;
   }
 
 #ifdef PERSP
@@ -468,15 +500,15 @@ void main(){
     // the bigger ones are drawn as a little four-point sparkle
     star = max(star, (1.0 - smoothstep(0.0, 0.5, min(abs(d.x), abs(d.y)))) * (1.0 - smoothstep(size, size * 2.6, length(d))) * step(1.6, size));
     g = mix(g, uStar, star * step(0.82, r) * twinkle * uStars * bg);
-    // L10: the moon, a pale disc with a pencilled rim, high on the page's right, on bare paper only.
-    vec2 mc = vec2(uOut.x / uPR - 120.0, uOut.y / uPR - 110.0);
+    // Cyberpunk neon moon, high on the page's left with a soft cyan-violet halo.
+    vec2 mc = vec2(138.0, uOut.y / uPR - 110.0);
     float md = length(fc - mc);
     float moon = 1.0 - smoothstep(26.0, 27.5, md);
     float bite = 1.0 - smoothstep(24.0, 25.5, length(fc - mc - vec2(11.0, 6.0)));
-    float lit = moon * (1.0 - bite * 0.85);
-    float mrim = (1.0 - smoothstep(0.0, 1.2, abs(md - 26.5))) * 0.5;
-    g = mix(g, uStar * 1.04, lit * uStars * bg * (0.8 + 0.2 * n2(fc * 0.12)));
-    g = mix(g, uInk, mrim * uStars * bg * 0.5);
+    float lit = moon * (1.0 - bite * 0.88);
+    float moonAura = exp(-md * 0.022) * 0.28;
+    g += vec3(0.18, 0.72, 0.95) * moonAura * uStars * bg;
+    g = mix(g, uStar * 1.15, lit * uStars * bg);
     // L10: rarely, a shooting star: in one window of ~23 s in four, a short bright streak across the
     // paper that draws itself and is gone in under a second.
     float win = floor(uTime / 23.0);

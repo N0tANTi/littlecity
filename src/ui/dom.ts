@@ -56,10 +56,11 @@ export function setIcon(button: HTMLElement, iconId: string): void {
 export function installTheme(root: HTMLElement = document.body): void {
   if (!document.getElementById('lc-wobble')) root.insertAdjacentHTML('afterbegin', iconDefs());
   const style = document.documentElement.style;
-  style.setProperty('--lc-ink', PALETTE.ink);
+  // Cyberpunk neon dark glass HUD variables
+  style.setProperty('--lc-ink', '#e0f7ff');
   style.setProperty('--lc-paper', PALETTE.paper);
-  style.setProperty('--lc-card', PALETTE.white);
-  style.setProperty('--lc-pick', PALETTE.yellow);
+  style.setProperty('--lc-card', 'rgba(11, 16, 30, 0.88)');
+  style.setProperty('--lc-pick', 'rgba(0, 245, 255, 0.24)');
   style.setProperty('--lc-refuse', PALETTE.red);
 }
 

@@ -60,18 +60,31 @@ export function buildSquare(town: Town): boolean {
     ringRoad(town, L, -3, top - 1, k + 2, k + 2);
     for (let v = 2; v <= Math.min(4, k); v++) L.floor('garden', -2, v, h);
 
-    // The town hall on the north side, shops down the east side; colours never match a neighbour.
-    L.house(2, top, k, 0, 2, 'town-hall');
-    for (let v = 2; v <= k; v++) L.house(k + 1, v, k + 1, v, 1 + (g.chance(0.3, 'shop-e', v) ? 1 : 0), `shop-e${v}`);
-    // The inn, facing the square, two storeys.
+    // HYPER-FUTURISTIC CBD CORE: towering 15-storey stepped Corporate Arcology HQ!
+    const hqColor = L.house(2, top, k, 0, 9, 'town-hall');
+    if (k >= 4) {
+      for (let f = 9; f < 13; f++) {
+        L.put('house', 3, h + f, top, hqColor);
+        if (k >= 5) L.put('house', 4, h + f, top, hqColor);
+      }
+      L.put('house', 3, h + 13, top, hqColor);
+      L.put('house', 3, h + 14, top, hqColor);
+    }
+    // East avenue: dramatic 8-13 storey stepped neon skyscrapers
+    for (let v = 2; v <= k; v++) {
+      const fl = 8 + (g.chance(0.6, 'shop-e', v) ? (g.chance(0.5, 'shop-e2', v) ? 5 : 3) : 0);
+      L.house(k + 1, v, k + 1, v, fl, `shop-e${v}`);
+    }
+    // West avenue: 10-storey Cyber Grand Hotel with multi-level skybridges
     const innTo = Math.min(4, k);
-    L.house(-1, 2, 0, innTo, 2, 'inn');
-    // Its loggia: an arch hanging off the upper storey over the garden.
-    L.put('arch', -2, h + 1, 3);
+    L.house(-1, 2, 0, innTo, 10, 'inn');
+    L.put('arch', -2, h + 3, 3);
+    L.put('arch', -2, h + 6, 3);
+    L.put('arch', -2, h + 9, 3);
     L.put('stall', -2, h, Math.min(4, k));
     for (let v = 2; v <= innTo; v++) L.edge(-2, h, v, 3, 'fence');
-    // The clock tower in the corner.
-    L.stack('tower', 0, 0, 5, L.color('tower', [[0, h, 0]], 'clock'));
+    // Central Corporate Orbital Needle Spire (21 storeys!)
+    L.stack('tower', 0, 0, 21, L.color('tower', [[0, h, 0]], 'clock'));
     // The fountain (a town without fountains draws water at a pump instead), stalls and planter trees.
     if (town.marketCross && k >= 4) {
       // A market cross in the middle with stalls round it; the fountain moves to a corner of the plaza.
@@ -87,9 +100,9 @@ export function buildSquare(town: Town): boolean {
     }
     L.put('tree', 1, h, k);
     L.put('tree', 0, h, k);
-    // Corner houses inside the ring road's corners (streets on two sides: U10 corner turrets).
+    // Corner skyscrapers inside the ring road's corners (6-8 storeys)
     for (const [u, v] of [[-2, top], [-2, k + 1]] as const) {
-      if (!g.groundTaken(f.x(u, v), f.z(u, v)) && !g.world.floors.has(key(f.x(u, v), h, f.z(u, v)))) L.house(u, v, u, v, 2 + (g.chance(0.4, 'corner', u, v) ? 1 : 0), `corner${v}`);
+      if (!g.groundTaken(f.x(u, v), f.z(u, v)) && !g.world.floors.has(key(f.x(u, v), h, f.z(u, v)))) L.house(u, v, u, v, 6 + (g.chance(0.5, 'corner', u, v) ? 2 : 0), `corner${v}`);
     }
     // A statue on its plinth by the square.
     L.put('marble', 2, h, k + 1, 1);
@@ -136,9 +149,9 @@ export function buildSmallSquare(town: Town): boolean {
   for (let v = 1; v <= 3; v++) for (let u = 1; u <= 3; u++) L.floor('plaza', u, v, h);
   for (let v = 1; v <= 3; v++) pave(g, f.x(0, v), f.z(0, v));
   for (let u = 1; u <= 4; u++) pave(g, f.x(u, 4), f.z(u, 4));
-  L.house(0, -1, 3, 0, 2, 'town-hall');
-  for (let v = 1; v <= 3; v++) L.house(4, v, 4, v, 1 + (g.chance(0.4, 'small-shop', v) ? 1 : 0), `small-shop${v}`);
-  L.stack('tower', 0, 4, 4, L.color('tower', [[0, h, 4]], 'clock'));
+  L.house(0, -1, 3, 0, 7, 'town-hall');
+  for (let v = 1; v <= 3; v++) L.house(4, v, 4, v, 4 + (g.chance(0.5, 'small-shop', v) ? 3 : 1), `small-shop${v}`);
+  L.stack('tower', 0, 4, 11, L.color('tower', [[0, h, 4]], 'clock'));
   if (!town.pumps) L.put('fountain', 2, h, 2);
   L.put('stall', 3, h, 1);
   L.put('tree', 1, h, 3, 0);

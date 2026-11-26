@@ -45,27 +45,20 @@ function roundCorbel(b: MeshBuilder, r: number, out: number, drop = 0.13): void 
   );
 }
 
-/** Watchtower: a cone roof with a bell-cast eave on a corbel table. */
-export function coneCap(b: MeshBuilder, r: number, look: CapLook, rise = MONUMENTS.coneRise): Sockets {
+/** Cyber Surveillance Tower Cap: glowing holographic ring + radar mast. */
+export function coneCap(b: MeshBuilder, r: number, look: CapLook, _rise = MONUMENTS.coneRise): Sockets {
   const out = 0.06;
-  roundCorbel(b, r, out, 0.16);
-  const eave = r + MONUMENTS.towerEave + look.vary * 0.02;
-  const h = rise * (0.94 + look.vary * 0.14);
-  b.with({ color: look.roof, pattern: PATTERN.shingles, ink: 'roof' }, () =>
-    b.lathe(
-      [
-        [r + out - 0.01, 0],
-        [eave, -0.015],
-        [eave, 0.03],
-        [eave * 0.74, h * 0.2],
-        [eave * 0.46, h * 0.5],
-        [eave * 0.2, h * 0.8],
-        [0, h],
-      ],
-      { segments: 18 },
-    ),
+  roundCorbel(b, r, out, 0.14);
+  b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: 'crown' }, () =>
+    b.lathe([[r + out, 0], [r + out, 0.22], [r * 0.72, 0.22], [r * 0.72, 0.44], [0, 0.44]], { segments: 18 }),
   );
-  return tip(finial(b, h - 0.01));
+  b.with({ color: look.roof, pattern: PATTERN.glow, ink: 'neon-ring' }, () =>
+    b.lathe([[r + out + 0.02, 0.18], [r + out + 0.02, 0.24], [r * 0.72, 0.24]], { segments: 18 }),
+  );
+  const mastTop = 1.45 + look.vary * 0.35;
+  b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: 'mast' }, () => b.lathe([[0.035, 0.44], [0.014, mastTop]], { segments: 8, capTop: true }));
+  b.with({ color: look.roof, pattern: PATTERN.glow, ink: 'beacon' }, () => ball(b, 0, mastTop + 0.035, 0, 0.048, 0.048, 8));
+  return tip(mastTop + 0.09);
 }
 
 /** Dovecote: a low cone with a little open lantern where the birds go in. */
@@ -89,39 +82,24 @@ export function dovecoteCap(b: MeshBuilder, r: number, look: CapLook): Sockets {
   return sockets;
 }
 
-/** Castle turret: the wall flares out on corbels into a ring of merlons round a flat roof. */
+/** Cyber Orbital Defense Tower Crown (replaces medieval castle battlements with floating neon halo & radar spire!). */
 export function battlementCap(b: MeshBuilder, r: number, look: CapLook): Sockets {
-  const out = 0.075, wall = 0.085, parapet = 0.11, merlon = 0.13;
+  const out = 0.08;
   const R = r + out;
-  b.with({ color: look.stone, pattern: PATTERN.stone, ink: 'crown' }, () => {
-    b.lathe(
-      [
-        [r, -0.2],
-        [r + out * 0.5, -0.13],
-        [R, -0.07],
-        [R, parapet],
-        [R - wall, parapet],
-        [R - wall, 0.0],
-        [0, 0.0],
-      ],
-      { segments: 16 },
-    );
-    // Eight merlons, each a slice of the same ring.
-    const n = 8, sweep = (TAU / n) * 0.55;
-    for (let i = 0; i < n; i++) {
-      const start = (i / n) * TAU + look.vary;
-      const ringAt = (rad: number, y: number, t: number): [number, number, number] => [rad * Math.cos(t), y, rad * Math.sin(t)];
-      b.lathe([[R, parapet], [R, parapet + merlon], [R - wall, parapet + merlon], [R - wall, parapet]], { segments: 2, start, sweep });
-      for (const [t, flip] of [[start, false], [start + sweep, true]] as const) {
-        const a = ringAt(R, parapet, t), c = ringAt(R, parapet + merlon, t), d = ringAt(R - wall, parapet + merlon, t), e = ringAt(R - wall, parapet, t);
-        if (flip) b.quad(a, c, d, e);
-        else b.quad(e, d, c, a);
-      }
-    }
+  b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: 'crown' }, () => {
+    b.lathe([[r, -0.16], [R, -0.06], [R, 0.22], [r * 0.65, 0.22], [r * 0.65, 0.48], [0, 0.48]], { segments: 12 });
   });
-  // A short flag staff rises from the middle of the roof.
-  b.with({ color: PALETTE.metal, pattern: PATTERN.none, ink: 'staff' }, () => b.lathe([[0.02, 0], [0.014, 0.42]], { segments: 6, capTop: true }));
-  return { 'tower-top': translation(0, 0.42, 0), 'flag-mount': translation(0, 0.42, 0), perch: translation(0, parapet + merlon, R - wall / 2) };
+  // Floating glowing orbital energy ring around the security tower top
+  b.with({ color: look.roof, pattern: PATTERN.glow, ink: 'neon-halo' }, () => {
+    b.lathe([[R + 0.04, 0.16], [R + 0.04, 0.24], [r * 0.68, 0.24]], { segments: 12 });
+    b.lathe([[R + 0.09, 0.62], [R + 0.14, 0.62], [R + 0.14, 0.68], [R + 0.09, 0.68]], { segments: 14 });
+  });
+  const mastTop = 1.85;
+  b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: 'staff' }, () => {
+    b.lathe([[0.036, 0.48], [0.015, mastTop]], { segments: 6, capTop: true });
+  });
+  b.with({ color: '#ff2a85', pattern: PATTERN.glow, ink: 'beacon' }, () => ball(b, 0, mastTop + 0.045, 0, 0.055, 0.055, 8));
+  return { 'tower-top': translation(0, mastTop + 0.1, 0), 'flag-mount': translation(0, mastTop + 0.1, 0), perch: translation(0, 0.5, R * 0.5) };
 }
 
 /** Observatory: a low drum and a dome with a dark observing slit. */
@@ -184,26 +162,47 @@ function squareCornice(b: MeshBuilder, half: number): void {
   );
 }
 
-/** Steeple: a tall spire with a bell-cast skirt, a ball and a cross. */
+/** Cyberpunk Needle Broadcast Spire: stepped titanium tiers, glowing neon crown rings, tall orbital mast. */
 export function spireCap(b: MeshBuilder, half: number, look: CapLook): Sockets {
   squareCornice(b, half);
-  const rise = MONUMENTS.spireRise * (0.95 + look.vary * 0.12);
-  b.with({ color: look.roof, pattern: PATTERN.shingles, ink: 'roof' }, () => pyramid(b, half, half + MONUMENTS.towerEave - 0.02, rise, 0.24));
-  const y = rise - 0.02;
-  b.with({ color: PALETTE.yellow, pattern: PATTERN.none, ink: 'finial' }, () => {
-    ball(b, 0, y + 0.03, 0, 0.045, 0.045, 8);
-    b.boxAt([0, y + 0.06, 0], [0.03, 0.22, 0.03]);
-    b.boxAt([0, y + 0.17, 0], [0.14, 0.03, 0.03]);
+  const w1 = half * 1.62, w2 = half * 1.05;
+  b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: 'tier1' }, () => {
+    b.boxAt([0, 0, 0], [w1, 0.36, w1], { skip: ['bottom'] });
+    b.boxAt([0, 0.36, 0], [w2, 0.32, w2], { skip: ['bottom'] });
   });
-  return tip(y + 0.28);
+  // Dual glowing neon halo collars
+  b.with({ color: look.roof, pattern: PATTERN.glow, ink: 'neon-crown' }, () => {
+    b.boxAt([0, 0.32, 0], [w1 + 0.06, 0.055, w1 + 0.06], { skip: ['bottom', 'top'] });
+    b.boxAt([0, 0.64, 0], [w2 + 0.05, 0.05, w2 + 0.05], { skip: ['bottom', 'top'] });
+  });
+  // Towering cyber needle broadcast mast
+  const mastTop = 2.35 + look.vary * 0.45;
+  b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: 'mast' }, () => {
+    b.lathe([[0.055, 0.68], [0.036, 1.45], [0.016, mastTop]], { segments: 8, capTop: true });
+    b.boxAt([0, 1.35, 0], [0.46, 0.024, 0.024]);
+    b.boxAt([0, 1.72, 0], [0.024, 0.024, 0.32]);
+  });
+  // Blazing orbital aviation beacon at needle tip
+  b.with({ color: '#ff2a55', pattern: PATTERN.glow, ink: 'beacon' }, () => ball(b, 0, mastTop + 0.04, 0, 0.06, 0.06, 8));
+  return tip(mastTop + 0.12);
 }
 
-/** Clock tower, campanile: a pyramid roof. */
+/** Corporate Megatower Crown: stepped cyber-skyline deck + twin glowing neon fins + antenna. */
 export function pyramidCap(b: MeshBuilder, half: number, look: CapLook): Sockets {
   squareCornice(b, half);
-  const rise = MONUMENTS.pyramidRise * (0.95 + look.vary * 0.12);
-  b.with({ color: look.roof, pattern: PATTERN.shingles, ink: 'roof' }, () => pyramid(b, half, half + MONUMENTS.towerEave, rise, 0));
-  return tip(finial(b, rise - 0.015));
+  const w1 = half * 1.7;
+  b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: 'crown' }, () => {
+    b.boxAt([0, 0, 0], [w1, 0.38, w1], { skip: ['bottom'] });
+    b.boxAt([0, 0.38, 0], [w1 * 0.62, 0.3, w1 * 0.62], { skip: ['bottom'] });
+  });
+  b.with({ color: look.roof, pattern: PATTERN.glow, ink: 'neon-crown' }, () => {
+    b.boxAt([0, 0.34, 0], [w1 + 0.06, 0.055, w1 + 0.06], { skip: ['bottom', 'top'] });
+    b.boxAt([0, 0.66, 0], [w1 * 0.66, 0.05, w1 * 0.66], { skip: ['bottom', 'top'] });
+  });
+  const mastTop = 1.65 + look.vary * 0.3;
+  b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: 'mast' }, () => b.lathe([[0.038, 0.68], [0.016, mastTop]], { segments: 8, capTop: true }));
+  b.with({ color: PALETTE.magic, pattern: PATTERN.glow, ink: 'beacon' }, () => ball(b, 0, mastTop + 0.035, 0, 0.05, 0.05, 8));
+  return tip(mastTop + 0.1);
 }
 
 /** A tower cut short, or with something standing on it: a plain kerbed slab. */

@@ -1,15 +1,11 @@
-// The rowboat (L17): a small open boat, clinker-round, with two thwarts, a
-// stern seat and a pair of oars shipped along the thwarts. It is tied up by
-// its bow, so `rowboatBow()` says where the line makes fast.
-//
-// Frame: afloat. +Z is the bow, y = 0 the waterline (see hull.ts).
+// Cyberpunk Low-Altitude Cyber-Skiff / Hover-Pod (replaces rowboat)
 
-import type { Vec3 } from '@/core/mat4';
+import { translation, type Vec3 } from '@/core/mat4';
 import { definePart } from '@/gen/api';
+import { PATTERN } from '@/gen/mesh';
 import { BOATS } from '@/style/boats';
 import { PALETTE } from '@/style/palette';
-import { drawHull, hullShape, stick, thwart, type HullSpec } from './hull';
-import { boatPaint } from './paint';
+import { hullShape, type HullSpec } from './hull';
 
 export function rowboatSpec(): HullSpec {
   return {
@@ -34,7 +30,6 @@ export function rowboatSpec(): HullSpec {
   };
 }
 
-/** Where the mooring line makes fast: the stem head, in the boat's frame. */
 export function rowboatBow(): Vec3 {
   return hullShape(rowboatSpec()).stemHead;
 }
@@ -43,26 +38,16 @@ export default definePart({
   actor: 'rowboat',
   build(item, ctx) {
     const b = ctx.mesh();
-    const paint = boatPaint(item.params?.look);
-    const hull = drawHull(b, rowboatSpec(), paint);
-    // Thwarts and the stern seat: one group, so three planks are one drawn thing.
-    b.with({ color: paint.seat, ink: 'thwarts' }, () => {
-      for (const t of [0.36, 0.62]) thwart(b, hull, t, 0.075, hull.sheer(t) - 0.026);
-      thwart(b, hull, 0.085, 0.085, hull.sheer(0.085) - 0.026);
-    });
-    // The oars, shipped: lying on the thwarts, blades forward. One is always a little askew.
-    b.with({ ink: 'oars' }, () => {
-      const y = hull.sheer(0.5) - 0.014;
-      for (const side of [-1, 1]) {
-        const skew = (ctx.rand('oar', side) - 0.5) * 0.025;
-        const aft: Vec3 = [side * 0.05 + skew, y, hull.z(0.2, y)];
-        const neck: Vec3 = [side * 0.036, y + 0.004, hull.z(0.68, y)];
-        const tip: Vec3 = [side * 0.026, y + 0.006, hull.z(0.84, y)];
-        b.setColor(paint.spar);
-        stick(b, aft, neck, 0.018);
-        b.setColor(PALETTE.white);
-        stick(b, neck, tip, 0.04, 0.012);
-      }
+    const look = Math.abs(Math.round(item.params?.look ?? 0));
+    const accent = look % 2 === 0 ? '#00f5ff' : '#ff2a85';
+    b.at(translation(0, 1.85, 0), () => {
+      b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: 'skiff' }, () => {
+        b.box([-0.16, -0.04, -0.34], [0.16, 0.09, 0.34]);
+      });
+      b.with({ color: accent, pattern: PATTERN.glow, ink: 'trim' }, () => {
+        b.box([-0.18, 0.02, -0.32], [0.18, 0.06, 0.32]);
+        b.box([-0.12, -0.07, -0.22], [0.12, -0.04, 0.22]);
+      });
     });
     return { mesh: b.build(), animated: true };
   },

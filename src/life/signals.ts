@@ -139,7 +139,8 @@ export function sampleWind(field: WindField, x: number, z: number): Wind {
 }
 
 export function createSignals(seed: number): TownSignals {
-  let phase = 0;
+  // Boot right into dramatic Cyberpunk Synthwave Dusk -> Electric Night so skyscrapers blaze immediately!
+  let phase = 0.66;
   let seconds = 0;
   let holding: TimeHold = 'run';
   let time = timeAt(phase, seconds);

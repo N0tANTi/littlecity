@@ -44,24 +44,16 @@ export const BOATS = defineStyle(
     clear: 0.26,
     swing: 0.42,
 
-    // ── L19 sailboats ──
-    /** 1 + lighthouses, never more than this. */
-    sailMax: 3,
-    /** The lane stays this many columns from land, docks and anything standing in the sea. */
-    laneClear: 3,
-    /** Columns a boat's middle keeps from the edge of the map. */
-    laneEdge: 0.7,
-    /** A there-and-back lane is used only if the clear stretch is at least this long, in columns. */
-    laneMin: 12,
-    /** Columns a second in a fresh breeze on a reach; close to the wind a boat makes `beatSpeed` of that. */
-    speed: 1.15,
-    beatSpeed: 0.45,
-    /** Never slower than this, so a boat is never becalmed in view. */
-    speedMin: 0.22,
-    /** How fast a hull swings round to follow its lane (per second). */
-    turn: 1.6,
-    /** How far the hull heels away from the wind at full strength. */
-    heel: 0.2,
+    // ── Cyberpunk Hover-Spinners looping the megacity airspace ──
+    sailMax: 12,
+    laneClear: 2,
+    laneEdge: 0.6,
+    laneMin: 8,
+    speed: 2.1,
+    beatSpeed: 1.35,
+    speedMin: 0.9,
+    turn: 2.4,
+    heel: 0.08,
     /** The boom swings out this far close-hauled and this far on a run. */
     boomIn: 0.2,
     boomOut: 1.25,

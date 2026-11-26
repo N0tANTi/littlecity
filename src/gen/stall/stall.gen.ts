@@ -1,32 +1,45 @@
-// Stalls (R-S01): a stall block is a little booth under a striped awning: a
-// market stall (fruit, bread, cheese, pots or cloth), a fish stall near the docks, a
-// flower stall on a garden. Its counter faces the side the rule chose.
-//
-// Reads: the structure (cell, seed, colour), its role and its tags
-// (front:<side>, goods:<what>). With no role (rules not run) it is a market
-// stall facing south.
+// Cyberpunk Neon Street Kiosk Pods / Cyber-Ramen Terminals (replaces striped wooden market stalls!)
 
-import { CELL_H, keyX, keyY, keyZ, S } from '@/core/grid';
-import { translation, type Mat4Like } from '@/core/mat4';
+import { CELL_H, DIR4, keyX, keyY, keyZ, S, type Dir4 } from '@/core/grid';
+import { compose, rotationY, translation, type Mat4Like } from '@/core/mat4';
 import { defineGenerator } from '@/gen/api';
-import { MeshBuilder } from '@/gen/mesh';
-import { goodsAt, readFront, readGoods, type StallRole } from '@/rules/roles/ground-props';
-import { drawStall } from './draw';
+import { MeshBuilder, PATTERN } from '@/gen/mesh';
+import { readFront, type StallRole } from '@/rules/roles/ground-props';
+import { PALETTE } from '@/style/palette';
 
 export const STALL_ROLES: readonly StallRole[] = ['market-stall', 'fish-stall', 'flower-stall'];
+const KIOSK_NEONS = ['#ff2a85', '#00f5ff', '#ffb800', '#b44cff', '#00ffaa'] as const;
 
 export default defineGenerator({
   kind: 'stall',
   build(s, plan) {
     const anchors: Record<string, Mat4Like> = {};
     const b = new MeshBuilder({ ink: s.id });
-    const given = plan.roles.get(s.id)?.role;
-    const role: StallRole = given !== undefined && (STALL_ROLES as readonly string[]).includes(given) ? (given as StallRole) : 'market-stall';
     const tags = plan.tags.get(s.id);
+    const front = (readFront(tags) ?? S) as Dir4;
+    const yaw = Math.atan2(DIR4[front]![0], DIR4[front]![1]);
+    const n1 = KIOSK_NEONS[((s.seed % KIOSK_NEONS.length) + KIOSK_NEONS.length) % KIOSK_NEONS.length]!;
+    const n2 = KIOSK_NEONS[(((s.seed + 2) % KIOSK_NEONS.length) + KIOSK_NEONS.length) % KIOSK_NEONS.length]!;
+
     for (const cell of s.cells) {
-      b.at(translation(keyX(cell) + 0.5, keyY(cell) * CELL_H, keyZ(cell) + 0.5), () =>
-        drawStall(b, { role, goods: readGoods(tags) ?? goodsAt(plan.world.seed, cell), front: readFront(tags) ?? S, seed: s.seed, color: s.color }),
-      );
+      b.at(compose(translation(keyX(cell) + 0.5, keyY(cell) * CELL_H, keyZ(cell) + 0.5), rotationY(yaw)), () => {
+        // Matte-obsidian armored cyber-kiosk booth
+        b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: 'booth' }, () => {
+          b.box([-0.38, 0, -0.32], [0.38, 0.38, 0.28], { skip: ['bottom'] });
+          b.box([-0.42, 0.72, -0.36], [0.42, 0.84, 0.36]);
+          for (const sx of [-0.36, 0.36]) b.box([sx - 0.03, 0.38, -0.3], [sx + 0.03, 0.72, -0.24]);
+        });
+        // Glowing vending hologram display screen & counter neon bar
+        b.with({ color: n1, pattern: PATTERN.glow, ink: 'screen' }, () => {
+          b.box([-0.32, 0.4, -0.24], [0.32, 0.68, -0.18]);
+          b.box([-0.4, 0.34, 0.25], [0.4, 0.39, 0.3]);
+        });
+        // Cantilevered rooftop neon sign header
+        b.with({ color: n2, pattern: PATTERN.glow, ink: 'marquee' }, () => {
+          b.box([-0.4, 0.84, 0.16], [0.4, 1.04, 0.24]);
+          b.box([-0.44, 0.74, -0.37], [0.44, 0.8, 0.37], { skip: ['bottom', 'top'] });
+        });
+      });
     }
     return { mesh: b.build(), anchors };
   },
