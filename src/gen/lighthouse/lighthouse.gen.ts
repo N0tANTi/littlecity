@@ -50,16 +50,15 @@ export function lighthouseShape(s: Structure, plan: ShapePlan): LighthouseShape 
   };
 }
 
-/** A gallery: a dark deck on a corbel with a rail round it. Origin: the centre of the deck's top. */
+/** Monument Valley sanctuary beacon gallery: alabaster deck with a slim golden ring rail. */
 function gallery(b: MeshBuilder, wallR: number, out: number): Record<string, Mat4Like> {
   const R = wallR + out, h = MONUMENTS.railHeight;
-  b.with({ color: PALETTE.metal, pattern: PATTERN.none, ink: 'deck' }, () =>
-    b.lathe([[wallR, -0.16], [R - 0.02, -0.06], [R, -0.05], [R, 0], [wallR - 0.08, 0]], { segments: 18 }),
+  b.with({ color: PALETTE.white, pattern: PATTERN.none, ink: 'deck' }, () =>
+    b.lathe([[wallR, -0.14], [R - 0.02, -0.05], [R, -0.04], [R, 0], [wallR - 0.08, 0]], { segments: 20 }),
   );
-  // Posts and rail are one object: eight posts read as a rail, not as eight outlines.
-  b.with({ color: PALETTE.metal, pattern: PATTERN.none, ink: 'rail' }, () => {
-    around(b, 8, R - 0.025, Math.PI / 8, () => b.boxAt([0, 0, 0], [0.026, h, 0.026], { skip: ['bottom', 'top'] }));
-    ring(b, R - 0.025, h - 0.005, 0.034, 0.03, 18);
+  b.with({ color: PALETTE.yellow, pattern: PATTERN.none, ink: 'rail' }, () => {
+    around(b, 8, R - 0.025, Math.PI / 8, () => b.boxAt([0, 0, 0], [0.02, h, 0.02], { skip: ['bottom', 'top'] }));
+    ring(b, R - 0.025, h - 0.005, 0.026, 0.024, 20);
   });
   return {
     'flag-mount': compose(rotationY(Math.PI * 0.75), translation(0, h + 0.03, R - 0.03)),
@@ -93,13 +92,13 @@ export default defineGenerator({
       b.with({ color: PALETTE.stoneShade, pattern: PATTERN.stone, ink: 'plinth' }, () =>
         b.lathe([[RF + 0.075, foot], [RF + 0.075, foot + 0.08], [rAt(plinthTop) + 0.01, plinthTop]], { segments: 18 }),
       );
-      // One band per storey, red directly under the gallery and alternating down.
+      // Monument Valley alabaster & warm champagne stone tiers (replacing red-and-white stripes).
       for (let i = 0; i < bands; i++) {
         const y0 = i === 0 ? plinthTop : (i * deck) / bands;
         const y1 = ((i + 1) * deck) / bands;
-        const red = (bands - 1 - i) % 2 === 0;
-        b.with({ color: folly ? (i % 2 === 0 ? PALETTE.stone : PALETTE.stoneShade) : red ? PALETTE.red : PALETTE.white, pattern: folly ? PATTERN.stone : PATTERN.plaster, ink: `band${i}` }, () =>
-          b.lathe([[rAt(y0), y0], [rAt(y1), y1]], { segments: 18, capTop: !shape.lantern && i === bands - 1 }),
+        const accent = (bands - 1 - i) % 2 === 0;
+        b.with({ color: folly ? (i % 2 === 0 ? PALETTE.stone : PALETTE.stoneShade) : accent ? PALETTE.stoneShade : PALETTE.white, pattern: PATTERN.plaster, ink: `band${i}` }, () =>
+          b.lathe([[rAt(y0), y0], [rAt(y1), y1]], { segments: 20, capTop: !shape.lantern && i === bands - 1 }),
         );
       }
     });
@@ -140,16 +139,20 @@ export default defineGenerator({
           if (f.variant !== 'lantern-room') break;
           draw(f.id, translation(0, deck, 0), (mb) => {
             const r = Math.min(0.2, RT - 0.06);
-            mb.with({ color: PALETTE.white, pattern: PATTERN.none, ink: 'kerb' }, () => mb.lathe([[r + 0.035, 0], [r + 0.035, 0.11], [r, 0.11]], { segments: 12 }));
-            // The glass and its glazing bars are one object: the bars read by colour.
+            mb.with({ color: PALETTE.white, pattern: PATTERN.none, ink: 'kerb' }, () => mb.lathe([[r + 0.04, 0], [r + 0.04, 0.11], [r, 0.11]], { segments: 20 }));
             mb.setInk('lantern');
-            mb.with({ color: PALETTE.yellow, pattern: PATTERN.glow }, () => mb.lathe([[r, 0.11], [r, 0.42]], { segments: 12 }));
-            mb.with({ color: PALETTE.metal, pattern: PATTERN.none }, () => around(mb, 6, r, 0, () => mb.box([-0.014, 0.11, 0], [0.014, 0.42, 0.01], { skip: ['bottom', 'top', 'n'] })));
-            mb.with({ color: PALETTE.red, pattern: PATTERN.none, ink: 'roof' }, () =>
-              mb.lathe([[r, 0.42], [r + 0.1, 0.4], [r + 0.1, 0.43], [(r + 0.1) * 0.58, 0.55], [0, 0.7]], { segments: 14 }),
+            mb.with({ color: PALETTE.yellow, pattern: PATTERN.glow }, () => mb.lathe([[r, 0.11], [r, 0.44]], { segments: 18 }));
+            mb.with({ color: PALETTE.white, pattern: PATTERN.none }, () => around(mb, 4, r + 0.005, 0, () => mb.box([-0.014, 0.11, 0], [0.014, 0.44, 0.014], { skip: ['bottom', 'top', 'n'] })));
+            // Floating golden Monument Valley sacred halo ring around the beacon
+            mb.with({ color: PALETTE.yellow, pattern: PATTERN.none, ink: 'halo-ring' }, () => ring(mb, r + 0.13, 0.28, 0.022, 0.022, 24));
+            // Sculpted teal dome & tall golden needle spire
+            mb.with({ color: PALETTE.seaDeep, pattern: PATTERN.none, ink: 'roof' }, () =>
+              mb.lathe([[r + 0.05, 0.44], [r + 0.03, 0.56], [r * 0.65, 0.68], [r * 0.25, 0.76], [0, 0.82]], { segments: 20 }),
             );
-            mb.with({ color: PALETTE.metal, pattern: PATTERN.none, ink: 'finial' }, () => ball(mb, 0, 0.73, 0, 0.04, 0.04, 8));
-            return { lantern: translation(0, 0.27, 0), 'tower-top': translation(0, 0.77, 0), 'flag-mount': translation(0, 0.77, 0) };
+            mb.with({ color: PALETTE.yellow, pattern: PATTERN.none, ink: 'finial' }, () =>
+              mb.lathe([[0.035, 0.8], [0.012, 0.92], [0.032, 0.96], [0.01, 1.01], [0, 1.18]], { segments: 12 }),
+            );
+            return { lantern: translation(0, 0.27, 0), 'tower-top': translation(0, 1.18, 0), 'flag-mount': translation(0, 1.18, 0) };
           });
           break;
         }

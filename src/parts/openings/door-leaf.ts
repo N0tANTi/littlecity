@@ -26,8 +26,8 @@ export type LeafKind = 'plain' | 'deck' | 'shop' | 'double' | 'tower' | 'hatch';
 /** The house door looks (Personality.door). */
 export type DoorLook = 'plank' | 'panel' | 'arched' | 'glazed';
 
-/** The colour of the dark inside behind an open door: a warm near-black, a step lighter than the ink. */
-export const INTERIOR = '#4a3d37';
+/** Monument Valley deep twilight-indigo portal interior. */
+export const INTERIOR = '#1f2b44';
 
 /** How far out from the wall the closed leaf's face stands, and how thick a leaf is. */
 const LEAF_Z = 0.049;

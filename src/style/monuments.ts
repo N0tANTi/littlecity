@@ -10,20 +10,20 @@ export const MONUMENTS = defineStyle(
   {
     // ── towers ──
     /** Radius of a round tower at its foot, and how much it narrows per storey. */
-    towerRadius: 0.4,
-    towerBatter: 0.008,
+    towerRadius: 0.38,
+    towerBatter: 0.004,
     /** Half-width of a square tower. */
     towerHalf: 0.4,
-    /** The whole tower leans by up to this many radians (seeded), when nothing stands on it. */
-    towerLean: 0.014,
+    /** Monument Valley precision: zero leaning towers. */
+    towerLean: 0,
     /** A band course every this many storeys. */
     bandEvery: 2,
-    /** Rise of the cone roof, the spire and the pyramid roof above the top storey. */
-    coneRise: 0.78,
-    spireRise: 1.5,
-    pyramidRise: 0.62,
-    /** How far a roof's eave stands out from the wall. */
-    towerEave: 0.12,
+    /** Tall elegant Monument Valley spires and minarets. */
+    coneRise: 1.05,
+    spireRise: 1.85,
+    pyramidRise: 0.72,
+    /** Minimal crisp eave overhang. */
+    towerEave: 0.06,
 
     // ── lighthouse ──
     lightRadiusFoot: 0.4,

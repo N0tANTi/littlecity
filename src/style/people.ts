@@ -134,11 +134,11 @@ export const PERSON = defineStyle(
     idleRate: 3,
     /** Drawings of the crowd per second: where people are is redrawn this often, not every frame. */
     drawRate: 15,
-    skin: ['#f6d2b4', '#eebd97', '#d9a078', '#b97f58', '#8f5f44', '#f9dcc6'],
-    hair: ['#4a3a34', '#6b4a34', '#2f2b33', '#b98a52', '#d8b46a', '#9c5a3c', '#e4dfd6', '#c96a4a'],
-    tops: ['#e56b58', '#6d8ccf', '#ffd96e', '#7cbf9b', '#f4a3bf', '#fdfaf3', '#c6b2ff', '#eaa65c', '#9a92b8', '#88c26b'],
-    bottoms: ['#4b4a55', '#6a5a4c', '#5d6f96', '#8a6f5a', '#3f4f5f', '#7b5d6e'],
-    hats: ['#ffd96e', '#e56b58', '#fdfaf3', '#7b96cf', '#c99764'],
+    skin: ['#f8ece2', '#f3dfd0', '#ebd0bc', '#e5c6b0', '#f5e4d6', '#faeef0'],
+    hair: ['#2c3952', '#3a4a63', '#4e5d78', '#fdfbf7', '#d8c5b4', '#5c4b66'],
+    tops: ['#fdfbf7', '#fdfbf7', '#f39686', '#f4c784', '#90c7be', '#9cb4db', '#ebb0bc', '#c6b7e2', '#36858f', '#fdfbf7'],
+    bottoms: ['#3b4a62', '#4f6594', '#36858f', '#6b5b7b', '#52627a', '#2b384f'],
+    hats: ['#fdfbf7', '#fdfbf7', '#f5c77e', '#f39686', '#90c7be'],
   },
   {
     height: [0.3, 0.6, 0.01],

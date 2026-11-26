@@ -9,45 +9,44 @@ export const LOOK = defineStyle(
   'look',
   {
     /**
-     * Ink line width in CSS pixels. Up close an outline (one thing in front of another) is `inkWidth`
-     * and the lines inside a shape (seams, creases) are `inkWidthInner`; at the far overview every
-     * line is `inkWidthFar`.
+     * Monument Valley look: ultra-delicate geometric silhouettes, zero sketch wobble or hatching,
+     * whisper-subtle museum matte paper grain.
      */
-    inkWidth: 1.5,
-    inkWidthInner: 0.85,
-    inkWidthFar: 0.95,
+    inkWidth: 0.56,
+    inkWidthInner: 0.34,
+    inkWidthFar: 0.42,
     /** Screen pixels per world unit at which the line reaches each width. */
     inkNearPx: 110,
     inkFarPx: 18,
-    /** How strongly each kind of edge is inked (0–1). Silhouettes are depth jumps. */
-    inkSilhouette: 1,
-    inkSeam: 0.95,
-    inkCrease: 0.8,
-    /** Seams and creases fade to this share of their strength at the far overview. */
-    inkDetailFar: 0.6,
+    /** Ultra-delicate Monument Valley plane separation (near-lineless tonal aesthetic). */
+    inkSilhouette: 0.2,
+    inkSeam: 0.08,
+    inkCrease: 0.04,
+    /** Seams and creases fade gently at overview. */
+    inkDetailFar: 0.25,
     /** Depth jump (world units, after removing the surface's own slope) that counts as an edge. */
-    inkDepth: 0.07,
-    /** Static pen wobble: line position, weight variation and ink density variation. */
-    wobble: 1,
-    /** Re-roll the wobble twice a second (line boil). 0 or 1. Off by default. */
+    inkDepth: 0.09,
+    /** Clean ruler-straight architectural lines (no pen wobble). */
+    wobble: 0,
+    /** Re-roll the wobble twice a second (line boil). Off. */
     boil: 0,
-    /** Pencil hatching in shade: strength, and stroke spacing in CSS pixels. */
-    hatch: 0.55,
+    /** Pencil hatching off for smooth Monument Valley matte geometry. */
+    hatch: 0,
     hatchSpacing: 5.5,
-    /** Pencil pattern marks (ticks, courses, shingles): overall strength. */
-    pencil: 1,
-    /** Paper grain strength. */
-    paper: 1,
-    /** Grounding: the contact tone, cover shade and short cast shadow that sit pieces on the ground. 0 is off. */
-    ground: 0.85,
-    /** How much of its blue the sea keeps under a warm dusk tint (0 lets it go grey, 1 keeps its hue). */
-    seaKeep: 1.1,
-    /** Soft shadow of the floating slab on the paper. */
-    slabShadow: 0.16,
-    /** Warm halo around lit windows and lamps at night. */
-    halo: 0.5,
-    /** Wind sway of baked geometry (trees, awnings), world units at full strength. */
-    sway: 0.11,
+    /** Pencil pattern marks off (clean geometric surfaces). */
+    pencil: 0,
+    /** Whisper-subtle matte print grain. */
+    paper: 0.09,
+    /** Grounding: crisp soft architectural ambient occlusion and cast shadows. */
+    ground: 0.94,
+    /** Sea hue retention under warm sunset tint. */
+    seaKeep: 1.08,
+    /** Soft floating monument shadow below the island slab. */
+    slabShadow: 0.12,
+    /** Luminous golden-teal halo around lit windows and portals at night. */
+    halo: 0.85,
+    /** Gentle serene wind sway. */
+    sway: 0.04,
   },
   {
     inkWidth: [0.6, 3, 0.05],
@@ -92,52 +91,52 @@ export const LOOK = defineStyle(
 export const GRADE = defineStyle(
   'grade',
   {
-    dayTint: '#ffffff',
-    dayShade: '#ffffff',
-    dayLift: '#000000',
-    dayInk: '#3a2f2a',
-    dayChroma: 1,
-    dayContrast: 1,
-    daySat: 1,
+    dayTint: '#fffcf7',
+    dayShade: '#e5e2f2',
+    dayLift: '#040508',
+    dayInk: '#3d4f69',
+    dayChroma: 1.06,
+    dayContrast: 1.02,
+    daySat: 1.04,
     daySea: 1,
-    daySlope: 1.25,
-    dayCast: 0.55,
-    duskTint: '#ffe6cc',
-    duskShade: '#dcc6e2',
-    duskLift: '#0c0409',
-    duskInk: '#4a2c33',
-    duskChroma: 1.3,
-    duskContrast: 1.35,
-    duskSat: 1,
-    duskSea: 1,
-    duskSlope: 0.6,
-    duskCast: 0.7,
-    nightTint: '#626cab',
-    nightShade: '#4a5390',
-    nightLift: '#080a1c',
-    nightInk: '#11112c',
-    nightChroma: 1,
-    nightContrast: 2.6,
-    /** Night is a little greyer as well as darker: colours rest, lit windows sing. */
-    nightSat: 0.72,
-    nightSea: 0.74,
-    nightSlope: 1.45,
+    daySlope: 1.15,
+    dayCast: 0.48,
+    duskTint: '#ffd9c2',
+    duskShade: '#bea6d4',
+    duskLift: '#0e0714',
+    duskInk: '#432e4f',
+    duskChroma: 1.25,
+    duskContrast: 1.25,
+    duskSat: 1.04,
+    duskSea: 0.96,
+    duskSlope: 0.65,
+    duskCast: 0.62,
+    nightTint: '#4f6096',
+    nightShade: '#354272',
+    nightLift: '#0a0f24',
+    nightInk: '#16203a',
+    nightChroma: 1.08,
+    nightContrast: 2.15,
+    /** Dreamy Monument Valley twilight: cool indigo stone, luminous gold & turquoise portals. */
+    nightSat: 0.85,
+    nightSea: 0.72,
+    nightSlope: 1.35,
     nightCast: 0.35,
-    dawnTint: '#f0dcea',
-    dawnShade: '#cfc4e6',
-    dawnLift: '#07050c',
-    dawnInk: '#3b2e40',
-    dawnChroma: 1.15,
-    dawnContrast: 1.25,
-    dawnSat: 0.94,
-    dawnSea: 0.95,
-    dawnSlope: 0.65,
-    dawnCast: 0.6,
-    /** Lit windows and lamps: the pane colour and its warmer halo. */
-    lamp: '#ffd96e',
-    lampWarm: '#ffb45e',
-    /** Stars and the lighthouse beam. */
-    star: '#fff6d8',
+    dawnTint: '#f5dceb',
+    dawnShade: '#c6c0e6',
+    dawnLift: '#090710',
+    dawnInk: '#3d3352',
+    dawnChroma: 1.14,
+    dawnContrast: 1.18,
+    dawnSat: 1.0,
+    dawnSea: 0.96,
+    dawnSlope: 0.7,
+    dawnCast: 0.52,
+    /** Lit portals and lanterns: luminous Monument Valley warm gold. */
+    lamp: '#ffe494',
+    lampWarm: '#ffbf70',
+    /** Stars and the beacon beam. */
+    star: '#fff8e2',
   },
   Object.fromEntries(
     ['day', 'dusk', 'night', 'dawn'].flatMap((part) => [

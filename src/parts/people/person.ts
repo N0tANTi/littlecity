@@ -53,7 +53,8 @@ export function lookOf(seed: number, child = false): Look {
   const hairRoll = r('hair-style');
   const hairStyle: HairStyle = hairRoll < 0.36 ? 'short' : hairRoll < 0.6 ? 'bob' : hairRoll < 0.76 ? 'bun' : hairRoll < 0.94 ? 'long' : 'bald';
   const hatRoll = r('hat');
-  const hat: HatStyle = hatRoll < 0.14 ? 'straw' : hatRoll < 0.24 ? 'cap' : hatRoll < 0.3 ? 'bobble' : 'none';
+  // Monument Valley Ida / Silent Pilgrim style: most figures wear iconic tall conical hats & flaring cloaks.
+  const hat: HatStyle = hatRoll < 0.72 ? 'straw' : hatRoll < 0.88 ? 'bobble' : 'none';
   return {
     skin: pickOf(PERSON.skin, r('skin')),
     hair: pickOf(PERSON.hair, r('hair')),
@@ -61,8 +62,8 @@ export function lookOf(seed: number, child = false): Look {
     bottom,
     hairStyle,
     hat,
-    hatColor: pickOf(PERSON.hats, r('hat-colour')),
-    dress: r('dress') < 0.34,
+    hatColor: top === '#fdfbf7' ? '#fdfbf7' : pickOf(PERSON.hats, r('hat-colour')),
+    dress: r('dress') < 0.85,
     child,
     scale: (PERSON.height / DESIGN_HEIGHT) * (child ? PERSON.child * (0.92 + r('size') * 0.16) : 0.95 + r('size') * 0.1),
     girth: 0.92 + r('girth') * 0.18,
@@ -214,9 +215,10 @@ function body(b: MeshBuilder, look: Look, rig: Rig): void {
     b.setInk('head').setColor(look.hatColor);
     const top = cy + r;
     if (look.hat === 'straw') {
-      const y = top - r * 0.5;
-      smoothLathe(b, [[r * 1.62, y], [r * 1.62, y + 0.012], [r * 0.86, y + 0.016], [r * 0.74, y + r * 0.62], [0, y + r * 0.7]], { segments: hs, crease: 0.9 });
-      b.lathe([[0, y], [r * 1.62, y]], { segments: hs });
+      // Iconic Monument Valley Ida tall crisp conical hat.
+      const y = cy + r * 0.36;
+      smoothLathe(b, [[r * 1.15, y], [r * 0.95, y + r * 0.45], [r * 0.55, y + r * 1.35], [0, y + r * 2.55]], { segments: hs, crease: 0.9 });
+      b.lathe([[0, y], [r * 1.15, y]], { segments: hs });
     } else if (look.hat === 'cap') {
       b.box([-r * 0.62, cy + r * 0.34, r * 0.5], [r * 0.62, cy + r * 0.46, r * 1.5]);
     } else if (look.hat === 'helmet') {

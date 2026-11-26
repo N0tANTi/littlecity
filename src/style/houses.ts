@@ -14,42 +14,32 @@ import { PALETTE, RAMPS } from './palette';
 export const HOUSE = defineStyle(
   'house',
   {
-    /** Walls stand this far inside the cell edge (ART.md section 3). */
-    inset: 0.07,
-    /** How far plinth and trim bands stand proud of the wall. */
-    proud: 0.03,
+    /** Crisp Monument Valley walls standing cleanly inside the cell edge. */
+    inset: 0.06,
+    /** Minimal crisp trim reliefs. */
+    proud: 0.022,
     plinthH: 0.08,
-    trimH: 0.05,
-    /** Eaves reach this far past the cell edge (so `inset` more past the wall). */
-    eave: 0.06,
-    /** Gable-end (rake) overhang past the cell edge. */
-    rake: 0.04,
-    /** The eave line sits this far below the wall top, like a hat pulled down. */
-    eaveDrop: 0.035,
-    /** Roof slab thickness shown at eaves and rakes. */
-    roofThick: 0.05,
-    /** Ridge rise for a half-span of 0.5, 1 and 1.5+ cells. */
-    rise1: 0.5,
-    rise2: 0.74,
-    rise3: 0.95,
-    /** Lean-to rise per cell of depth. */
-    leanRise: 0.42,
-    /** How far the middle of a ridge sags, per cell of ridge length (capped). */
-    sag: 0.022,
-    sagMax: 0.06,
-    /** J03: ridge heights of neighbours differ by up to this much. */
-    lift: 0.05,
-    /** Flat terrace: parapet height and thickness. */
-    parapetH: 0.14,
-    /** Stone foundation: how far it stands out past the cell edge. */
-    foundationOut: 0.035,
-    /** Ridge and hip caps: width across and height proud of the roof. */
-    capWidth: 0.06,
-    capProud: 0.03,
-    /** How far the tile tone of a long roof wanders between bands (0.06 = ±6%). */
-    tileTone: 0.06,
-    /** Chance of a small round window in a gable end. */
-    gableWindow: 0.6,
+    trimH: 0.045,
+    /** Zero rustic eaves: clean architectural lines. */
+    eave: 0.01,
+    rake: 0.01,
+    eaveDrop: 0,
+    roofThick: 0.04,
+    rise1: 0.45,
+    rise2: 0.65,
+    rise3: 0.85,
+    leanRise: 0.38,
+    /** Zero ridge sag: Monument Valley ruler-sharp precision. */
+    sag: 0,
+    sagMax: 0,
+    lift: 0,
+    /** Crisp stepped parapet around monument terraces. */
+    parapetH: 0.15,
+    foundationOut: 0.025,
+    capWidth: 0.05,
+    capProud: 0.02,
+    tileTone: 0.02,
+    gableWindow: 0.4,
   },
   {
     inset: [0.03, 0.12, 0.005],
@@ -366,88 +356,67 @@ function styledPersonality(st: HouseStyle, style: number, seed: number, color: n
     storeyBands = true;
   }
   return {
-    family,
+    family: role === 'town-hall' ? 'tall' : 'arched',
     roof,
-    roofColor: cover === 'thatch' ? PALETTE.sand : cover === 'glass' ? PALETTE.glass : RAMPS.roof[roof]!,
-    cover,
-    trim,
+    roofColor: cover === 'glass' ? PALETTE.glass : RAMPS.roof[roof]!,
+    cover: cover === 'glass' ? 'glass' : 'shingles',
+    trim: PALETTE.white,
     accent,
     accent2: PALETTE[st.accent2],
-    door,
-    storeyBands,
-    timberGable,
-    plankUpper,
-    lean: rand(seed, 'persona', 'lean') * 2 - 1,
-    // A chapel keeps its plain walls whatever the style.
-    rustic: role === 'chapel' ? null : st.walls,
+    door: 'arched',
+    storeyBands: true,
+    timberGable: false,
+    plankUpper: false,
+    lean: 0,
+    rustic: null,
     style,
     chimney: st.chimney,
   };
 }
 
-/** Random (style 0): the look rolled from the seed. Unchanged since before styles; screenshots depend on it. */
-function rolledPersonality(seed: number, color: number, role?: Role, size = 1, rustic = false): Personality {
+/** Random (style 0): Monument Valley geometric personality (clean plaster, arched openings, zero lean). */
+function rolledPersonality(seed: number, color: number, role?: Role, _size = 1, _rustic = false): Personality {
   const r = (...p: (number | string)[]): number => rand(seed, 'persona', ...p);
   const c = ((color % 8) + 8) % 8;
   const roofs = RAMPS.roof.map((_, i) => i).filter((i) => !ROOF_CLASH[c]!.includes(i));
   let roof = roofs[Math.floor(r('roof') * roofs.length)]!;
   const accents = ACCENTS.filter((a) => !ACCENT_CLASH[c]!.includes(a));
   let accent: string = PALETTE[accents[Math.floor(r('accent') * accents.length)]!];
-  const families: WindowFamily[] = ['square', 'square', 'tall', 'arched', 'shuttered', 'shuttered'];
+  const families: WindowFamily[] = ['arched', 'arched', 'tall', 'arched', 'square'];
   let family = families[Math.floor(r('family') * families.length)]!;
-  const doors: DoorLook[] = ['plank', 'panel', 'panel', 'arched', 'glazed'];
-  let door = doors[Math.floor(r('door') * doors.length)]!;
+  const door: DoorLook = 'arched';
   let cover: RoofCover = 'shingles';
   let trim: string = PALETTE.white;
   if (role === 'chapel') {
     family = 'arched';
-    door = 'arched';
-    roof = c === 4 ? 4 : 1; // a slate-blue roof reads as "church"
-    accent = PALETTE.wood;
-  } else if (role === 'stilt-house') {
-    family = 'square';
-    door = 'plank';
+    roof = c === 4 ? 4 : 0;
+    accent = PALETTE.metal;
   } else if (role === 'greenhouse') {
     cover = 'glass';
-    door = 'glazed';
   } else if (role === 'manor') {
-    family = r('family') < 0.5 ? 'tall' : 'arched';
-    door = 'panel';
-  } else if (role === 'boathouse') {
-    family = 'square';
+    family = 'arched';
   } else if (role === 'keepers-cottage') {
-    roof = 0;
+    roof = 1;
     accent = PALETTE.redDark;
-    trim = PALETTE.red;
+    trim = PALETTE.white;
   } else if (role === 'town-hall') {
-    // U11: a civic front: tall windows, a panelled double door, bands between the storeys.
     family = 'tall';
-    door = 'panel';
-  } else if (role === 'cottage' && size <= 4 && r('thatch') < 0.16) {
-    cover = 'thatch';
-  }
-  // U12 (edge half): out at the edge of town a small house is often thatched, and its walls are
-  // timber, rough stone or boards.
-  let rusticWalls: Personality['rustic'] = null;
-  if (rustic) {
-    if (size <= 6 && r('rustic-thatch') < DEPTH.rusticThatch) cover = 'thatch';
-    rusticWalls = (['timber', 'timber', 'stone', 'planks'] as const)[Math.floor(r('rustic-walls') * 4)]!;
   }
   const accent2 = [PALETTE.yellow, PALETTE.pink, PALETTE.red, PALETTE.white][hash(seed, 'accent2') % 4]!;
   return {
     family,
     roof,
-    roofColor: cover === 'thatch' ? PALETTE.sand : cover === 'glass' ? PALETTE.glass : RAMPS.roof[roof]!,
+    roofColor: cover === 'glass' ? PALETTE.glass : RAMPS.roof[roof]!,
     cover,
     trim,
     accent,
     accent2,
     door,
-    storeyBands: role === 'town-hall' || (rusticWalls !== 'timber' && r('bands') < 0.7),
-    timberGable: role !== 'chapel' && role !== 'stilt-house' && r('timber-gable') < 0.22,
-    plankUpper: role !== 'chapel' && r('plank-upper') < 0.18,
-    lean: r('lean') * 2 - 1,
-    rustic: rusticWalls,
+    storeyBands: r('bands') < 0.78,
+    timberGable: false,
+    plankUpper: false,
+    lean: 0,
+    rustic: null,
   };
 }
 

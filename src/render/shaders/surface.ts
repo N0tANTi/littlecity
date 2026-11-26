@@ -379,14 +379,19 @@ float band(float d, float w){ float fw = fwidth(d) * 1.2; return 1.0 - smoothste
 float fade(float period){ return clamp((period * PX - 2.5) / 4.0, 0.0, 1.0); }
 float fadeAt(float period){ return fade(period); }
 
-// The stepped tone for a normal: 1 lit, down to 0.66 facing away.
+// Monument Valley architectural plane lighting: clean distinct values for top, sunlit, mid, and shadow faces.
 float toneOf(vec3 n){
+  if (n.y > 0.85) return 1.04;
   float d = dot(n, uLight);
-  return d > 0.75 ? 1.0 : (d > 0.35 ? 0.9 : (d > -0.1 ? 0.79 : (d > -0.42 ? 0.71 : 0.66)));
+  return d > 0.65 ? 0.96 : (d > 0.22 ? 0.88 : (d > -0.18 ? 0.77 : (d > -0.5 ? 0.67 : 0.58)));
 }
 vec3 shade(vec3 c, float s){
-  // Shadows drift slightly cool and violet rather than just darker: it reads as paint, not plastic.
-  return c * s * mix(vec3(1.0), vec3(0.93, 0.92, 1.06), (1.0 - s) * 3.0);
+  // Monument Valley signature: shaded planes drift cleanly into cool dusty lavender-indigo.
+  float dark = max(0.0, 1.0 - s);
+  vec3 cool = mix(vec3(1.0), vec3(0.84, 0.87, 1.12), min(1.0, dark * 2.4));
+  // Subtle height-based architectural luminance gradient so tall monuments feel airy and sculptural.
+  float lift = 1.0 + clamp(vW.y * 0.012, 0.0, 0.08);
+  return c * s * cool * lift;
 }
 ${SEASON_FRAGMENT}
 
@@ -554,191 +559,92 @@ void main(){
 #endif
 
   if ((pat == 11 || pat == 40) && top) {
-    // ── water: flat colour, deeper patches, a pale shallow band, little wave marks, foam at the shore.
-    //    Pattern 40 is river water (src/gen/terrain): the vertex colour carries how much river it is (r,
-    //    0 out at sea to 1 in the channel) and the way it flows (g, b), not a colour.
+    // ── Monument Valley serene jade-teal mirror water: smooth depth gradient + delicate geometric shore ripples.
     hatchable = 0.0;
     float riv = 0.0;
-    vec2 flow = vec2(1.0, 0.0);
     if (pat == 40) {
       vec3 raw = pow(max(vCol, vec3(0.0)), vec3(1.0 / 2.2));
       riv = clamp(raw.r, 0.0, 1.0);
-      vec2 fd = raw.gb * 2.0 - 1.0;
-      flow = length(fd) > 0.08 ? normalize(fd) : vec2(1.0, 0.0);
     }
-    float inRiver = smoothstep(0.55, 0.95, riv);   // the channel itself
-    float fan = riv * (1.0 - inRiver);              // the shallows off the mouth
+    float inRiver = smoothstep(0.55, 0.95, riv);
     vec3 c = uSea;
-    float m = n2(vW.xz * 0.32 + vec2(uTime * 0.03, 0.0));
-    c = mix(c, uSeaDeep, smoothstep(0.5, 0.8, m) * 0.45);
-    // A river is a touch greener and deeper than the sea, with a darker thread down the middle.
-    c = mix(c, uSeaDeep * vec3(0.66, 0.9, 0.76), inRiver * 0.85);
-    float sd = vEdge + (n2(vW.xz * 2.3 + uTime * 0.05) - 0.5) * 0.09;
-    // Round the island the water pales in two steps, like the contours of a chart: a wide lazy
-    // shelf with a pencilled edge, then the pale shallows at the shore itself. Not in a river.
-    float sd2 = vEdge + (n2(vW.xz * 0.8 + 4.0) - 0.5) * 0.6 + (n2(vW.xz * 3.1) - 0.5) * 0.1;
-    float fw2 = max(fwidth(sd2), 1e-4);
-    float chart = 1.0 - inRiver;
-    c = mix(c, uShallow, (1.0 - smoothstep(1.3 - fw2, 1.3 + fw2, sd2)) * 0.3 * chart);
-    c = mix(c, uSeaDeep, (1.0 - smoothstep(0.5, 1.5, abs(sd2 - 1.3) / fw2)) * 0.55 * step(vEdge, 3.0) * chart);
-    // The pale shallows: a narrow band along a river's banks, a fan of them off its mouth.
-    c = mix(c, uShallow, (1.0 - smoothstep(0.0, mix(0.62, 0.2, inRiver), sd)) * 0.7);
-    c = mix(c, uShallow, fan * 0.45 * (0.8 + 0.2 * n2(vW.xz * 1.4)));
-    c *= uSeaKeep;       // the sea keeps its blue through a warm dusk (index.ts)
-    // Wave marks lie level on the page whichever way the island is turned, each at its own place on
-    // the water (waveMarks), so turning the view turns no mark out of its place.
-    vec2 r2 = normalize(uCamRight.xz);
-    float fwq = fwidth(dot(vW.xz, vec2(-r2.y, r2.x))) * 1.2;   // from the unbroken coordinate: no hairline between cells
-    float open = smoothstep(0.25, 0.5, sd) * (1.0 - inRiver);
-    // Each layer is read only where it shows: near the shore neither, and at most zooms only one.
-    float near = fade(0.2) * open;
-    if (near > 0.0) c = mix(c, uFoam, waveMarks(vW.xz - uTime * 0.07, r2, 0.55, 0.1, 0.0, 0.11, 0.08, 0.05, 26.0, 0.014, 1.5, 0.7, 0.45, 0.011, fwq) * 0.85 * near);
-    // Seen from far off the small marks are too fine to draw, so longer, lazier swells take over.
-    float far = (1.0 - fade(0.2)) * open;
-    if (far > 0.0) c = mix(c, uFoam, waveMarks(vW.xz - uTime * 0.155, r2, 1.9, 0.12, 31.0, 0.4, 0.4, 0.2, 5.5, 0.05, 0.9, 0.45, 0.34, max(0.03, 0.75 / PX), fwq) * 0.7 * far);
-    if (riv > 0.0) {
-      // Flow marks: the same hand as the wave marks, laid along the current and drifting down it, each at
-      // its own place on the water. Long and close in the channel; seen from far off, fewer and bolder.
-      float fwf = fwidth(dot(vW.xz, vec2(-flow.y, flow.x))) * 1.2;
-      float wet = smoothstep(0.12, 0.3, sd) * riv;
-      float fm = waveMarks(vW.xz - flow * uTime * 0.22, flow, 0.42, 0.09, 53.0, 0.12, 0.12, 0.06, 14.0, 0.012, 1.1, 0.8, 0.4, 0.011, fwf) * fade(0.2)
-               + waveMarks(vW.xz - flow * uTime * 0.3, flow, 1.1, 0.14, 71.0, 0.32, 0.3, 0.14, 4.0, 0.03, 0.8, 0.5, 0.45, max(0.026, 0.8 / PX), fwf) * (1.0 - fade(0.2));
-      c = mix(c, uFoam, clamp(fm, 0.0, 1.0) * 0.8 * wet);
-      // and the water catches the light down the middle of the channel
-      c = mix(c, uShallow, smoothstep(0.35, 0.75, sd) * inRiver * 0.16 * (0.6 + 0.4 * n2(vW.xz * 0.9 - flow * uTime * 0.1)));
-    }
-    float rw = max(0.024, 0.9 / PX);     // the foam line never thins below a pixel
-    float ring1 = band(sd - 0.1 - 0.035 * sin(uTime * 1.1), rw);
-    float ring2 = band(sd - 0.34 - 0.06 * sin(uTime * 1.1 + 1.4), 0.014) * step(0.42, n2(vW.xz * 2.5 + uTime * 0.2)) * fade(0.12) * (1.0 - inRiver);
-    c = mix(c, uFoam, clamp(ring1 * 0.95 + ring2 * 0.7, 0.0, 1.0));
-    // Seasons: winter's grey sea, ice, rain rings.
+    // Broad silky atmospheric sheen across the water plane.
+    float sheen = smoothstep(0.25, 0.85, n2(vW.xz * 0.14 + vec2(uTime * 0.015, -uTime * 0.01)));
+    c = mix(c, uSeaDeep, sheen * 0.32);
+    c = mix(c, uSeaDeep * vec3(0.84, 0.98, 0.96), inRiver * 0.55);
+    float sd = vEdge;
+    // Soft stepped shallow luminous turquoise band hugging the monument base.
+    c = mix(c, uShallow, (1.0 - smoothstep(0.0, mix(1.35, 0.35, inRiver), sd)) * 0.38);
+    c = mix(c, uShallow, (1.0 - smoothstep(0.0, mix(0.48, 0.18, inRiver), sd)) * 0.55);
+    c *= uSeaKeep;
+    // Clean concentric architectural ripples gently breathing around the shore.
+    float rw = max(0.022, 0.85 / PX);
+    float ring1 = band(sd - 0.11 - 0.03 * sin(uTime * 0.9), rw);
+    float ring2 = band(sd - 0.38 - 0.045 * sin(uTime * 0.9 + 1.6), max(0.014, 0.65 / PX)) * (1.0 - inRiver) * 0.45;
+    c = mix(c, uFoam, clamp(ring1 * 0.72 + ring2, 0.0, 1.0));
     if (uSeasonOn > 0.5) c = seasonWater(c, sd, riv, pat == 11 && vW.y > uSeaY + 0.05, pen);
-    // Things standing in the water (a dock, a hull) darken it a little where they meet it.
-    c *= mix(vec3(1.0), vec3(0.8, 0.84, 0.93), grounding(n) * uGround * smoothstep(0.15, 0.4, sd));
+    // Crisp ambient contact shadow where monuments meet the water.
+    c *= mix(vec3(1.0), vec3(0.72, 0.82, 0.92), grounding(n) * uGround * smoothstep(0.08, 0.35, sd));
     col = c;
   } else {
     col = shade(base, s);
 
     if (pat == 1) {
       if (top) {
-        // ── grass: ticks, the odd tuft and flower, soft uneven tone. Terrain passes "distance from sand"
-        //    in edge (0 sand to 1 grass; anything else leaves it at EDGE_FAR), so beaches get a drawn border.
+        // ── Monument Valley serene matte plateau top: smooth pastel sage/sandstone without sketchy clutter.
         float sandy = 0.0;
         if (vEdge < 1.5) {
-          float e = vEdge + (n2(vW.xz * 1.9) - 0.5) * 0.55 + (n2(vW.xz * 6.3) - 0.5) * 0.14;
-          float fw = max(fwidth(e), 1e-4);
-          sandy = 1.0 - smoothstep(0.5 - fw, 0.5 + fw, e);
-          pen += (1.0 - smoothstep(0.7, 1.6, abs(e - 0.5) / fw)) * 0.32;
+          float fw = max(fwidth(vEdge), 1e-4);
+          sandy = 1.0 - smoothstep(0.48 - fw, 0.52 + fw, vEdge);
         }
-        vec3 grass = col * (0.965 + 0.07 * n2(vW.xz * 0.45 + 3.0));
-        // Meadow: wide patches of longer, deeper grass with a wandering edge, so open ground is not one flat green.
-        float meadow = n2(vW.xz * 0.21 + 13.0) + (n2(vW.xz * 1.7 + 5.0) - 0.5) * 0.16;
-        float mfw = max(fwidth(meadow), 1e-4);
-        float deep = smoothstep(0.56 - mfw, 0.56 + mfw, meadow);
-        grass *= mix(vec3(1.0), vec3(0.93, 0.965, 0.9), deep);
-        grass = mix(grass, grass * vec3(0.78, 0.88, 0.74), (1.0 - smoothstep(0.6, 1.6, abs(meadow - 0.56) / mfw)) * 0.5);
-        vec2 p = vW.xz * 3.6; vec2 c = floor(p); vec2 f = fract(p) - 0.5;
-        float r = h1(c);
-        f -= (vec2(h1(c + 3.1), h1(c + 7.7)) - 0.5) * 0.5;
-        vec2 dir = normalize(vec2(1.0, -1.0) + (r - 0.5) * 1.1);
-        float t = clamp(dot(f, dir), -0.15, 0.15);
-        float m = lineAA(length(f - dir * t), 0.042) * step(0.34, r);
-        // a second, sparser layer: two-stroke tufts
-        vec2 p2 = vW.xz * 1.7 + 5.3; vec2 c2 = floor(p2); vec2 f2 = fract(p2) - 0.5;
-        float r2 = h1(c2 + 11.0);
-        f2 -= (vec2(h1(c2 + 2.3), h1(c2 + 8.9)) - 0.5) * 0.6;
-        vec2 d1 = normalize(vec2(0.55, -1.0)), d2 = normalize(vec2(1.0, -0.4));
-        float tuft = max(lineAA(length(f2 - d1 * clamp(dot(f2, d1), 0.0, 0.1)), 0.016), lineAA(length(f2 - d2 * clamp(dot(f2, d2), 0.0, 0.085)), 0.016)) * step(0.5, r2);
-        grass = mix(grass, grass * vec3(0.54, 0.73, 0.5), max(m * fade(0.28), tuft * fade(0.5)));
-        if (uSeasonOn > 0.5) grass = seasonGrass(grass);   // Seasons
-        // flowers: rare specks of palette colour
-        vec2 p3 = vW.xz * 2.3 + 1.7; vec2 c3 = floor(p3); vec2 f3 = fract(p3) - 0.5;
-        float r3 = h1(c3 + 4.0);
-        f3 -= (vec2(h1(c3 + 6.1), h1(c3 + 9.7)) - 0.5) * 0.7;
-        float dotm = lineAA(length(f3), 0.085) * step(0.93, r3) * fade(0.2);
-        vec3 fl = r3 > 0.977 ? uFlowerA : (r3 > 0.953 ? uFlowerB : uFlowerC);
-        grass = mix(grass, fl, dotm);
-        // From far off single flowers vanish, so they gather into drifts: looser, bigger specks where a slow noise says so.
-        float drift = smoothstep(0.55, 0.75, n2(vW.xz * 0.33 + 41.0));
-        vec2 p4 = vW.xz * 1.15 + 7.3; vec2 c4 = floor(p4); vec2 f4 = fract(p4) - 0.5;
-        float r4 = h1(c4 + 17.0);
-        f4 -= (vec2(h1(c4 + 3.3), h1(c4 + 8.1)) - 0.5) * 0.7;
-        float speck = lineAA(length(f4), max(0.07, 1.25 / PX)) * step(1.0 - 0.55 * drift, r4) * (1.0 - fade(0.2)) * (1.0 - sandy);
-        grass = mix(grass, r4 > 0.85 ? uFlowerA : (r4 > 0.7 ? uFlowerB : uFlowerC), speck * 0.8);
-        // ... and the deeper meadow carries a few darker tussocks.
-        vec2 p5 = vW.xz * 0.9 + 3.1; vec2 c5 = floor(p5); vec2 f5 = fract(p5) - 0.5;
-        f5 -= (vec2(h1(c5 + 5.3), h1(c5 + 1.1)) - 0.5) * 0.7;
-        float tussock = lineAA(length(f5 * vec2(1.0, 1.7)), max(0.09, 1.4 / PX)) * step(0.62, h1(c5 + 23.0)) * deep * (1.0 - fade(0.3));
-        grass = mix(grass, grass * vec3(0.8, 0.9, 0.76), tussock * 0.8);
-        // sand: stipple
-        vec3 sand = shade(uSand, s) * (0.975 + 0.05 * n2(vW.xz * 0.7));
-        vec2 ps = vW.xz * 9.0; vec2 cs = floor(ps); vec2 fs = fract(ps) - 0.5;
-        float rs = h1(cs);
-        float st = lineAA(length(fs - (vec2(h1(cs + 2.0), h1(cs + 9.0)) - 0.5) * 0.6), 0.09) * step(0.74, rs);
-        pen += st * 0.3 * fade(0.11) * sandy;
+        vec3 grass = col * (0.985 + 0.03 * n2(vW.xz * 0.25 + 3.0));
+        if (uSeasonOn > 0.5) grass = seasonGrass(grass);
+        vec3 sand = shade(uSand, s);
         col = mix(grass, sand, sandy);
       } else {
-        col *= 0.97 + 0.05 * n2(wall * 3.0);
+        col *= 0.99 + 0.02 * n2(wall * 1.5);
       }
     } else if (pat == 2) {
-      // ── shingles: rows down the slope, short joints, each shingle a hair different
+      // ── Clean architectural roof tiles / smooth matte finish.
       if (n.y > 0.15 && n.y < 0.985) {
-        float y = vW.y * 11.0;
-        float row = floor(y);
-        float x = dot(vW.xz, tang) * 6.0 + row * 0.5 + h1(vec2(row, 1.0)) * 0.3;
-        col *= 0.955 + 0.09 * h1(vec2(floor(x), row));
-        pen = lineAA(abs(fract(y) - 0.5), 0.05) * 0.22;
-        pen += lineAA(abs(fract(x) - 0.5), 0.03) * (1.0 - step(0.35, fract(y + 0.5))) * 0.14;
-        pen *= fade(0.09);
+        col *= 0.985 + 0.03 * n2(vW.xz * 1.8);
       }
     } else if (pat == 3) {
-      // ── earth: speckles and strata on slab and bank sides
-      if (side) col = earthLook(col, pen);
-    } else if (pat == 4) {
-      // ── stone courses
-      float y = vW.y * 6.0; float row = floor(y);
-      float a = side ? along : vW.x + vW.z;
-      float x = a * 3.2 + row * 0.5;
-      float m = lineAA(abs(fract(y) - 0.5), 0.04);
+      // ── Clean Monument Valley terracotta/sandstone plateau walls.
       if (side) {
-        m = max(m, lineAA(abs(fract(x) - 0.5), 0.025));
-        col *= 0.965 + 0.07 * h1(vec2(floor(x + 0.5), row));
+        float strata = smoothstep(0.45, 0.55, sin(vW.y * 3.14159));
+        col *= 0.97 + 0.035 * strata;
       }
-      pen = m * 0.22 * fade(0.16);
+    } else if (pat == 4) {
+      // ── Clean ashlar sandstone courses (ultra-subtle architectural lines).
+      float y = vW.y * 3.5;
+      float row = floor(y);
+      col *= 0.985 + 0.025 * h1(vec2(row, 4.0));
     } else if (pat == 5) {
-      // ── paving: one tile per grid cell (it shows the build grid), quartered faintly
+      // ── Monument Valley geometric paving grid (clean luminous stone tiles).
       if (top) {
         vec2 f = abs(fract(vW.xz) - 0.5);
-        pen = lineAA(0.5 - max(f.x, f.y), 0.012) * 0.28 * fade(1.0);
-        vec2 g = abs(fract(vW.xz * 2.0) - 0.5);
-        pen += lineAA(0.5 - max(g.x, g.y), 0.008) * 0.08 * fade(0.5);
-        col *= 0.975 + 0.05 * h1(floor(vW.xz * 2.0));
+        float tileEdge = lineAA(0.5 - max(f.x, f.y), 0.014) * fade(1.0);
+        col = mix(col, col * 0.91, tileEdge * 0.65);
+        col *= 0.985 + 0.025 * h1(floor(vW.xz));
       }
     } else if (pat == 6 || pat == 26) {
-      // ── planks: boards along x (6) or along z (26) on tops, level boards on sides
+      // ── Monument Valley clean stone-plank piers & walkways (no noisy dark wood lines).
       float across = top ? (pat == 6 ? vW.z : vW.x) : vW.y;
-      float run = top ? (pat == 6 ? vW.x : vW.z) : along;
-      float b = across * 9.0;
+      float b = across * 4.5;
       float board = floor(b + 0.5);
-      col *= 0.955 + 0.09 * h1(vec2(board, 7.0));
-      pen = lineAA(abs(fract(b) - 0.5), 0.05) * 0.25;
-      float jr = run * 1.6 + h1(vec2(board, 2.0)) * 5.0;
-      pen += lineAA(abs(fract(jr) - 0.5), 0.012) * 0.2 * step(abs(fract(b + 0.5) - 0.5), 0.42);
-      pen *= fade(0.11);
+      col *= 0.985 + 0.025 * h1(vec2(board, 7.0));
     } else if (pat == 7) {
-      // ── glass: a diagonal glint by day; at dusk the windows come on one by one
+      // ── Monument Valley recessed dark-indigo arches by day, luminous golden sanctuary portals at night.
       hatchable = 0.0;
-      float g = fract((vW.x - vW.z) * 2.2 + vW.y * 2.6);
-      float glint = smoothstep(0.02, 0.0, abs(g - 0.35) - 0.06) * 0.45;
-      col = mix(col, vec3(1.0), glint);
+      float depthGrad = clamp(fract(vW.y / 0.8), 0.0, 1.0);
+      col = base * (0.62 + 0.22 * depthGrad);
       float hsh = h1(vId * 255.0 + 0.37);
-      // Param c of the slot brings the panes forward (a shop lights before the street: L07).
-      float at = hsh * 0.75 - vParams.z;
-      // Param d of the slot: panes below this height are dark (downstairs has gone to bed: L07). Every
-      // pane of a lit house lights in the end (a silhouette in a window must be in a lit one).
+      float at = hsh * 0.42 - vParams.z;
       float upstairs = vParams.w > 0.0 ? step(vParams.w, vW.y) : 1.0;
-      float on = smoothstep(at, at + 0.12, uGlow) * upstairs * vParams.x * step(0.001, uGlow);
-      vec3 lit = mix(uLamp, uWhite, glint * 0.5) * (0.9 + 0.1 * h1(vId * 91.0));
+      float litWeight = max(vParams.x, 0.72);
+      float on = smoothstep(at, at + 0.14, uGlow) * upstairs * litWeight * step(0.001, uGlow);
+      vec3 lit = mix(uLamp, uWhite, 0.22 * depthGrad) * (0.94 + 0.1 * h1(vId * 91.0));
       col = mix(col, lit, on);
       glow = on;
     } else if (pat == 8) {

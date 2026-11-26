@@ -3,7 +3,7 @@
 // part always matches the deck it stands on.
 
 import { mixColor, type Rgb } from '@/parts/ground/kit';
-import { PALETTE, rampColor } from '@/style/palette';
+import { PALETTE } from '@/style/palette';
 
 export interface DockColors {
   /** Deck boards: the dock's own stain (Block.color on the wood ramp). */
@@ -18,13 +18,14 @@ export interface DockColors {
   rope: Rgb;
 }
 
-export function dockColors(color: number): DockColors {
-  const deck = mixColor(rampColor('dock', color), PALETTE.wood, 0);
+export function dockColors(_color: number): DockColors {
+  // Monument Valley pale alabaster & warm travertine stone piers (replacing rustic brown timber).
+  const deck = mixColor(PALETTE.stone, PALETTE.white, 0.35);
   return {
     deck,
-    frame: mixColor(deck, PALETTE.trunk, 0.5),
-    pile: mixColor(deck, PALETTE.trunk, 0.85),
-    pale: mixColor(deck, PALETTE.sand, 0.45),
-    rope: mixColor(PALETTE.sand, PALETTE.dirtDark, 0.45),
+    frame: mixColor(PALETTE.stoneShade, PALETTE.dirt, 0.25),
+    pile: mixColor(PALETTE.stoneShade, PALETTE.ink, 0.28),
+    pale: mixColor(PALETTE.white, PALETTE.sand, 0.25),
+    rope: mixColor(PALETTE.yellow, PALETTE.sand, 0.5),
   };
 }

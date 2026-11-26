@@ -37,7 +37,7 @@ void main(){
 }
 `;
 
-/** The paper, drawn behind everything, with the soft shadow of the floating slab. */
+/** Monument Valley atmospheric sky gradient behind the floating monument slab. */
 export const paperFragment = /* glsl */ `
 precision highp float;
 in vec2 vUv;
@@ -56,12 +56,19 @@ float sdRound(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(m
 void main(){
   vec2 ndc = vUv * 2.0 - 1.0;
   vec3 p = uEye + uRight * ndc.x + uUp * ndc.y;
-  // Where this pixel's ray meets the sheet of paper the island floats above.
+  // Serene vertical Monument Valley sky gradient: pale luminous mist below to dusty periwinkle-teal above.
+  vec3 skyBot = mix(uPaper, vec3(0.98, 0.94, 0.91), 0.34);
+  vec3 skyTop = mix(uPaper, vec3(0.56, 0.73, 0.84), 0.42);
+  vec3 bgCol = mix(skyBot, skyTop, smoothstep(0.0, 1.0, vUv.y));
+  // Subtle geometric horizon glow behind the center of the diorama.
+  float glow = exp(-dot(ndc * vec2(0.75, 1.05), ndc * vec2(0.75, 1.05)) * 1.35);
+  bgCol = mix(bgCol, min(bgCol * 1.06 + vec3(0.03, 0.025, 0.02), vec3(1.0)), glow * 0.45);
+  // Floating slab drop shadow onto the serene void below.
   float t = (uShadowY - p.y) / min(uForward.y, -0.01);
   vec3 hit = p + uForward * t;
-  float d = sdRound(hit.xz - uSlab.xy - vec2(-0.5, -0.9), uSlab.zw, 3.4);
-  float sh = uShadow * (1.0 - smoothstep(-1.4, 2.6, d));
-  oColor = vec4(mix(uPaper, uInk, sh), 0.0);
+  float d = sdRound(hit.xz - uSlab.xy - vec2(-0.5, -0.9), uSlab.zw, 0.9);
+  float sh = uShadow * (1.0 - smoothstep(-0.8, 3.2, d));
+  oColor = vec4(mix(bgCol, uInk, sh), 0.0);
   oId = vec4(0.5, 0.5, 0.0, 0.0);
 }
 `;
@@ -468,15 +475,14 @@ void main(){
     // the bigger ones are drawn as a little four-point sparkle
     star = max(star, (1.0 - smoothstep(0.0, 0.5, min(abs(d.x), abs(d.y)))) * (1.0 - smoothstep(size, size * 2.6, length(d))) * step(1.6, size));
     g = mix(g, uStar, star * step(0.82, r) * twinkle * uStars * bg);
-    // L10: the moon, a pale disc with a pencilled rim, high on the page's right, on bare paper only.
-    vec2 mc = vec2(uOut.x / uPR - 120.0, uOut.y / uPR - 110.0);
+    // L10: Monument Valley serene crescent moon placed cleanly in the open upper-left sky (clear of HUD).
+    vec2 mc = vec2(150.0, uOut.y / uPR - 115.0);
     float md = length(fc - mc);
-    float moon = 1.0 - smoothstep(26.0, 27.5, md);
-    float bite = 1.0 - smoothstep(24.0, 25.5, length(fc - mc - vec2(11.0, 6.0)));
-    float lit = moon * (1.0 - bite * 0.85);
-    float mrim = (1.0 - smoothstep(0.0, 1.2, abs(md - 26.5))) * 0.5;
-    g = mix(g, uStar * 1.04, lit * uStars * bg * (0.8 + 0.2 * n2(fc * 0.12)));
-    g = mix(g, uInk, mrim * uStars * bg * 0.5);
+    float moon = 1.0 - smoothstep(25.0, 26.8, md);
+    float bite = 1.0 - smoothstep(23.0, 24.8, length(fc - mc - vec2(10.5, 5.5)));
+    float lit = moon * (1.0 - bite * 0.92);
+    float haloM = exp(-md * 0.035) * 0.16;
+    g = mix(g, uStar * 1.06, clamp(lit + haloM, 0.0, 1.0) * uStars * bg);
     // L10: rarely, a shooting star: in one window of ~23 s in four, a short bright streak across the
     // paper that draws itself and is gone in under a second.
     float win = floor(uTime / 23.0);

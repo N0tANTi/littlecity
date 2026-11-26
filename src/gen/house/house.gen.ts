@@ -91,17 +91,9 @@ function buildHouse(s: Structure, plan: ShapePlan, parts: PartRegistry): { mesh:
     if (f.type !== 'jetty' || f.cell === undefined) continue;
     for (let c = f.cell; has(c); c = above(c)) timbered.add(c);
   }
-  const material = (cell: CellKey): Material => {
+  const material = (_cell: CellKey): Material => {
     if (tags?.has('glass-walls')) return { color: PALETTE.glass, pattern: PATTERN.glass };
-    // R-H18: a barn is weatherboarded in plain timber, whatever colour it was placed in.
-    if (tags?.has('barn')) return { color: PALETTE.wood, pattern: PATTERN.planks };
-    if (timbered.has(cell)) return { color: mixColor(wall, PALETTE.white, 0.45), pattern: PATTERN.timber };
-    if (tags?.has('stone-ground') && solid(below(cell))) return { color: PALETTE.stoneShade, pattern: PATTERN.stone };
-    // U12 (edge half): a rustic house is half-timbered, boarded, or stands on a rough stone storey.
-    if (persona.rustic === 'timber') return { color: mixColor(wall, PALETTE.white, 0.45), pattern: PATTERN.timber };
-    if (persona.rustic === 'planks') return { color: wall, pattern: PATTERN.planks };
-    if (persona.rustic === 'stone' && solid(below(cell))) return { color: PALETTE.stoneShade, pattern: PATTERN.rock };
-    if (tags?.has('plank-walls') || (persona.plankUpper && has(below(cell)))) return { color: wall, pattern: PATTERN.planks };
+    // Monument Valley: crisp smooth matte stucco/stone across all structures (no rustic timber/planks).
     return { color: wall, pattern: PATTERN.plaster };
   };
   const h: House = { s, plan, b, has, solid, persona, material, wall, features, fields: new Map() };
@@ -119,17 +111,14 @@ function buildHouse(s: Structure, plan: ShapePlan, parts: PartRegistry): { mesh:
       case 'coping':
         return null; // drawn by this file
       case 'chimney':
-        return chimneyFrame(h, f);
+        // Monument Valley: omit rustic brick chimneys for pure geometric silhouettes.
+        return null;
       case 'bell-cupola':
         return finialFrame(h, f);
       case 'finial':
         return finialFrame(h, f);
       case 'dormer':
-        if (f.variant === 'cross-gable') {
-          crossGable(h, f, parts);
-          return null;
-        }
-        return f.variant === 'skylight' ? skylightFrame(h, f) : dormerFrame(h, f);
+        return null;
       case 'window':
         if (f.variant === 'round' || f.variant === 'rose') return gableFrame(h, f) ?? onWall(f, inset);
         return onWall(f, inset);
@@ -409,62 +398,11 @@ function roofs(h: House): void {
 
     if (cells.length > 0 && variant === 'flat') terrace(h, region, cells, side);
     else if (cells.length > 0) {
-      const ridge = params.ridge ?? (region.width >= region.depth ? 'x' : 'z');
-      const against = params.against as Dir4 | undefined;
-      const stepped = variant === 'stepped-gable';
-      const mode = (c: CellKey, d: Dir4): EdgeMode => {
-        const what = side(c, d);
-        // Round a tower the roof simply runs up to it; the collar closes the joint.
-        if (what === 'tower') return 'cut';
-        if (variant === 'hip') return what === 'free' ? 'eave' : what === 'party' ? 'eave0' : 'wall';
-        if (variant === 'lean-to' && against !== undefined) {
-          if (d === opposite(against)) return what === 'free' ? 'eave' : what === 'wall' ? 'gutter' : 'eave0';
-          return what === 'free' ? (d === against ? 'cut' : 'rake') : what === 'wall' ? 'wall' : 'cut';
-        }
-        // gable: the sides along the ridge are eaves, the ends are cut.
-        const end = ridge === 'x' ? d === 1 || d === 3 : d === 0 || d === 2;
-        if (!end) return what === 'free' ? 'eave' : what === 'wall' ? 'gutter' : 'eave0';
-        return what === 'free' ? (stepped ? 'inset' : 'rake') : what === 'wall' ? 'wall' : 'cut';
-      };
-      const length = Math.max(region.width, region.depth);
-      const field = roofField({
-        cells,
-        mode,
-        base: top - HOUSE.eaveDrop,
-        pitch: variant === 'lean-to' ? HOUSE.leanRise : undefined,
-        // A wing under a taller part of the house keeps its ridge below that part's windows.
-        rise: region.againstTaller.length > 0 ? [HOUSE.rise1, Math.min(HOUSE.rise2, 0.7), Math.min(HOUSE.rise3, 0.7)] : [HOUSE.rise1, HOUSE.rise2, HOUSE.rise3],
-        lift: params.lift ?? 0,
-        sag: Math.min(HOUSE.sagMax, HOUSE.sag * length),
-        tilt: persona.lean * 0.025,
-        eave: HOUSE.eave,
-        rake: HOUSE.rake,
-        into: HOUSE.inset + 0.005,
-        trim: HOUSE.inset + STEP_GABLE - 0.005,
-      });
-      for (const c of cells) h.fields.set(c, field);
-      emitRoof(b, field, {
-        color: persona.roofColor,
-        pattern: persona.cover === 'thatch' ? PATTERN.thatch : persona.cover === 'glass' ? PATTERN.glass : PATTERN.shingles,
-        ink: `roof${region.index}`,
-        thick: HOUSE.roofThick,
-        fascia: persona.trim,
-        fasciaInk: `fascia${region.index}`,
-        cap: { color: capColor(persona), ink: `ridge${region.index}`, width: HOUSE.capWidth, proud: role === 'chapel' ? HOUSE.capProud * 1.6 : HOUSE.capProud },
-        tone: tileTone(s.seed, region, persona),
-      });
-      // Gable walls: where the roof is cut off, the wall below carries on up to it.
-      for (const c of cells) {
-        for (let d = 0 as Dir4; d < 4; d = (d + 1) as Dir4) {
-          if (roofed.has(neighbor(c, d))) continue;
-          const m = field.mode(c, d);
-          if (m !== 'rake' && m !== 'cut' && m !== 'inset') continue;
-          const inner = has(neighbor(c, d)); // towards a pierced cell: flush with the cell line
-          const e = inner ? wallEdge((k) => roofed.has(k), c, d) : wallEdge(has, c, d);
-          const stepsHere = m === 'inset';
-          gableWall(h, field, e, inner ? 0 : HOUSE.inset, top, stepsHere);
-        }
-      }
+      // Monument Valley architecture: every building tops off with a crisp monument terrace
+      // crowned by either a sculpted geometric dome with spire, a stepped ziggurat pavilion,
+      // or a serene open parapet roof.
+      terrace(h, region, cells, side);
+      monumentCrown(h, region, cells, top, role);
     }
 
     // Under another structure standing on the roof: a flat top, and a collar round a tower (J12).
@@ -543,6 +481,122 @@ function gableWall(h: House, field: RoofField, e: WallEdge, inset: number, top: 
       }
     });
   });
+}
+
+/**
+ * Monument Valley architectural crowns placed over a house terrace:
+ * sculpted domes with slender finials, stepped ziggurat pyramids, or open serene decks.
+ */
+function monumentCrown(h: House, region: RoofRegion, cells: readonly CellKey[], top: number, role?: string): void {
+  const { b, s, persona } = h;
+  const roll = rand(s.seed, 'mv-crown', region.index);
+  // Leave some lower wings as clean open terraces to create Escher-like stepped breathing room.
+  if (region.againstTaller.length > 0 && roll < 0.55) return;
+
+  // Find the cell closest to the region's geometric centre so the crown always rests solidly on roofed ground.
+  const midX = (region.box.x0 + region.box.x1) / 2;
+  const midZ = (region.box.z0 + region.box.z1) / 2;
+  let anchorCell = cells[0]!;
+  let bestDist = Infinity;
+  for (const c of cells) {
+    const cx = keyX(c) + 0.5, cz = keyZ(c) + 0.5;
+    const d = Math.hypot(cx - midX, cz - midZ);
+    if (d < bestDist) {
+      bestDist = d;
+      anchorCell = c;
+    }
+  }
+  const cx = keyX(anchorCell) + 0.5;
+  const cz = keyZ(anchorCell) + 0.5;
+  const large = region.width >= 2 && region.depth >= 2 && cells.length >= 4;
+  const wantDome = role === 'chapel' || role === 'town-hall' || role === 'manor' || roll < 0.42;
+  const wantPyramid = !wantDome && roll < 0.82;
+  const crownColor = persona.roofColor;
+  const trimColor = persona.trim;
+
+  if (wantDome) {
+    const rad = large ? 0.52 : 0.34;
+    const drumH = large ? 0.24 : 0.16;
+    const domeH = large ? 0.56 : 0.38;
+    const spireH = large ? 0.42 : 0.28;
+    b.at(translation(cx, top, cz), () => {
+      // Stepped circular drum plinth
+      b.with({ color: trimColor, pattern: PATTERN.none, ink: `mv-drum${region.index}` }, () => {
+        b.lathe(
+          [
+            [rad + 0.06, 0],
+            [rad + 0.06, 0.07],
+            [rad, 0.07],
+            [rad, drumH],
+            [rad + 0.03, drumH],
+            [rad + 0.03, drumH + 0.045],
+            [rad * 0.94, drumH + 0.045],
+          ],
+          { segments: 20 },
+        );
+      });
+      // Smooth sculpted ogee/hemisphere dome in rich accent tone
+      const y0 = drumH + 0.045;
+      const profile: [number, number][] = [];
+      const steps = 10;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const a = (t * Math.PI) / 2;
+        const r = rad * 0.94 * Math.cos(a) * (1 + 0.08 * Math.sin(t * Math.PI));
+        const y = y0 + domeH * Math.sin(a);
+        profile.push([Math.max(0.004, r), y]);
+      }
+      b.with({ color: crownColor, pattern: PATTERN.none, ink: `mv-dome${region.index}` }, () => {
+        b.lathe(profile, { segments: 20 });
+      });
+      // Slender gold/ivory Monument Valley spire needle & sphere finial
+      const tipY = y0 + domeH;
+      b.with({ color: PALETTE.yellow, pattern: PATTERN.none, ink: `mv-finial${region.index}` }, () => {
+        b.lathe(
+          [
+            [0.055, tipY - 0.02],
+            [0.02, tipY + 0.08],
+            [0.012, tipY + spireH * 0.65],
+            [0.038, tipY + spireH * 0.72],
+            [0.01, tipY + spireH * 0.8],
+            [0, tipY + spireH],
+          ],
+          { segments: 12 },
+        );
+      });
+    });
+  } else if (wantPyramid) {
+    // Crisp stepped Monument Valley ziggurat / geometric pyramid roof
+    const baseHalf = large ? 0.56 : 0.34;
+    const tiers = large ? 4 : 3;
+    const tierH = large ? 0.14 : 0.11;
+    b.at(translation(cx, top, cz), () => {
+      for (let i = 0; i < tiers; i++) {
+        const half = baseHalf * (1 - i * (0.72 / tiers));
+        const y0 = i * tierH;
+        const y1 = y0 + tierH;
+        const col = i % 2 === 0 ? crownColor : mixColor(crownColor, trimColor, 0.38);
+        b.with({ color: col, pattern: PATTERN.none, ink: `mv-zig${region.index}-${i}` }, () => {
+          b.box([-half, y0, -half], [half, y1, half], { skip: ['bottom'] });
+        });
+      }
+      // Minimalist geometric pyramid cap on top tier
+      const topHalf = baseHalf * (1 - (tiers - 1) * (0.72 / tiers)) * 0.82;
+      const yBase = tiers * tierH;
+      const peakY = yBase + (large ? 0.34 : 0.24);
+      const peak: Vec3 = [0, peakY, 0];
+      const a: Vec3 = [-topHalf, yBase, -topHalf];
+      const p: Vec3 = [topHalf, yBase, -topHalf];
+      const c: Vec3 = [topHalf, yBase, topHalf];
+      const d: Vec3 = [-topHalf, yBase, topHalf];
+      b.with({ color: crownColor, pattern: PATTERN.none, ink: `mv-cap${region.index}` }, () => {
+        b.tri(a, d, peak);
+        b.tri(d, c, peak);
+        b.tri(c, p, peak);
+        b.tri(p, a, peak);
+      });
+    });
+  }
 }
 
 /** A flat, walkable roof with a low parapet on its open sides. */

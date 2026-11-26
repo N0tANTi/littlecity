@@ -7,44 +7,36 @@ import { PALETTE } from './palette';
 export const TERRAIN = defineStyle(
   'terrain',
   {
-    /** Corner radius of terrace outlines. 0.5 turns a one-cell step into an S-curve. */
-    radius: 0.5,
-    /** Each corner's radius is smaller than `radius` by up to this much (seeded). */
-    radiusVary: 0.1,
-    /** Radius where something stands on the corner cell, so nothing overhangs a rounded edge. */
-    radiusBuilt: 0.1,
-    /** How far outline points wander from the grid (seeded, smooth). */
-    wobble: 0.045,
-    /** How far each terrace above the first leans toward PALETTE.grassHigh (0 keeps one green everywhere). */
-    levelTint: 0.34,
-    /** Height of the grass lip that caps an earth bank or a cliff. */
-    turf: 0.12,
-    /** How far a ledge juts out partway up a rock face of two levels or more (0 for none). */
-    ledge: 0.17,
-    /** How far the grass lip overhangs. */
-    turfOut: 0.025,
-    /** How far the foot of a bank stands out from its top: beach, earth, rock. */
-    beachRun: 0.3,
-    earthRun: 0.06,
-    rockRun: 0.0,
-    /** The same at the waterline, where every shore gets a foot. */
-    shoreRun: 0.1,
-    /** A grass bank one level above the water (a river bank) slopes in this far. */
-    bankRun: 0.34,
-    /** Bare rock on a terrace top (summits, ridges, gorge rims): paler and cooler than a cliff face, so tops read as tops. */
-    rockTop: '#d9d0c0',
-    /** Rock turns this mossy green near grass, and grass this dry olive near rock: the soft border between them. */
-    rockMoss: '#c3c99e',
-    grassDry: '#c6d29a',
-    /** How far the rock border wanders off the grid, and how many tufts of grass hold on in the rock (0 for none). */
-    rockWander: 0.6,
-    rockTufts: 0.22,
-    /** Stones of scree at the foot of a rock face this many levels tall or more (where its top is rock). */
-    screeDrop: 3,
-    /** The floating slab: corner radius, the sea's thickness, and the earth under it. */
-    slabRadius: 3,
-    seaDepth: 0.52,
-    earthDepth: 0.95,
+    /** Crisp Monument Valley geometric terraces with micro-chamfered corners. */
+    radius: 0.06,
+    radiusVary: 0,
+    radiusBuilt: 0.03,
+    /** Ruler-clean geometric plateau edges (zero organic wobble). */
+    wobble: 0,
+    /** Each ascending plateau steps toward luminous seafoam-mint. */
+    levelTint: 0.32,
+    /** Crisp thin top coping lip on terraces. */
+    turf: 0.06,
+    /** Smooth sheer monument cliff faces (no rough protruding ledges). */
+    ledge: 0,
+    turfOut: 0,
+    /** Clean sheer geometric stone banks. */
+    beachRun: 0.04,
+    earthRun: 0,
+    rockRun: 0,
+    shoreRun: 0.03,
+    bankRun: 0.04,
+    /** Monument Valley sandstone plateau tops. */
+    rockTop: '#f1dad0',
+    rockMoss: '#a8d1c4',
+    grassDry: '#9fcbb9',
+    rockWander: 0.12,
+    rockTufts: 0,
+    screeDrop: 8,
+    /** Crisp sculpted floating monument slab. */
+    slabRadius: 0.5,
+    seaDepth: 0.48,
+    earthDepth: 0.92,
   },
   {
     radius: [0.1, 0.5, 0.01],

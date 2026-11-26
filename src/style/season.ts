@@ -94,34 +94,34 @@ export const WEATHER = defineStyle(
  * or mix targets, as the comments say.
  */
 export const SEASON_LOOK = defineStyle('season-look', {
-  /** Spring: grass and leaves a fresher, lighter green (mixed toward this, by this much). */
-  springGreen: '#c4e88e',
-  springMix: 0.35,
-  /** Autumn grass: yellowed toward this, by this much, in wandering patches. */
-  autumnGrass: '#d9c579',
-  autumnGrassMix: 0.8,
-  /** Autumn crowns: the four colours a tree may turn (each tree picks one, and turns at its own time). */
-  leafYellow: '#f1c94f',
-  leafOrange: '#ec9a43',
-  leafRusset: '#cf6a3f',
-  leafBrown: '#b88a55',
-  /** Winter grass where no snow lies: frosted toward this. */
-  frost: '#dfe4d6',
-  frostMix: 0.6,
-  /** Settled snow: the paper, a touch cooler in shade. */
-  snow: '#fbf9f4',
-  snowShade: '#c9d2ec',
-  /** The edge of snow cover is inked this strongly (0 to 1). */
-  snowEdge: 0.34,
-  /** Wet ground and roofs: how much darker (multiplier at full wet). */
-  wet: '#c7c8cf',
-  /** The paper by season (mixed in by the season's weight): sky paper. */
-  paperWinter: '#eef0f2',
-  paperAutumn: '#f3eadb',
-  /** The paper under heavy cloud or rain. */
-  paperGrey: '#e2e2de',
+  /** Spring: luminous pastel mint. */
+  springGreen: '#9dd9c8',
+  springMix: 0.32,
+  /** Autumn grass: warm Monument Valley rose-apricot sandstone. */
+  autumnGrass: '#e6b89c',
+  autumnGrassMix: 0.65,
+  /** Autumn crowns: coral, apricot, plum, gold. */
+  leafYellow: '#f5c77e',
+  leafOrange: '#ee9b76',
+  leafRusset: '#de786b',
+  leafBrown: '#b58498',
+  /** Winter grass: serene frost-lavender. */
+  frost: '#d8e3ec',
+  frostMix: 0.55,
+  /** Settled snow: crisp alabaster with soft periwinkle shade. */
+  snow: '#fbf9f6',
+  snowShade: '#c2d0ea',
+  /** Whisper-soft snow edge. */
+  snowEdge: 0.12,
+  /** Wet ground and roofs. */
+  wet: '#c4cdd9',
+  /** Sky backdrop by season. */
+  paperWinter: '#dbe6f2',
+  paperAutumn: '#f0e2d8',
+  /** Sky backdrop under heavy cloud or rain. */
+  paperGrey: '#cfdbe4',
   /** Ice on still and sheltered water. */
-  ice: '#e3eef5',
-  /** A willow's bare whips in winter. */
-  twig: '#c9a35c',
+  ice: '#d8eef5',
+  /** Bare willow whips in winter. */
+  twig: '#b89496',
 });
